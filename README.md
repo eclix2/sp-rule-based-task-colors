@@ -16,7 +16,9 @@ Color-code tasks and subtasks in [Super Productivity](https://super-productivity
 
 ## Compatibility and upstream support
 
-**Requires Super Productivity 19.3.1 or later. Windows and web 19.3.1 are the tested baseline.** Later versions may need verification because rendering uses an adapter for the app's internal task-row markup. Android, iOS, board cards, calendar blocks and archived views are not verified.
+**Requires Super Productivity 19.3.1 or later. Windows and web 19.3.1 are the tested baseline.** Later versions may need verification because rendering uses an adapter for the app's internal task-row markup. Board cards, calendar blocks and archived views are not verified.
+
+**Mobile reports:** Android is reported working by a user; app/OS versions and full scenario coverage have not been recorded. An iPhone user reports `Failed to execute 'transaction' on 'IDBDatabase': the database connection is closing`. This is unresolved and its cause has not been established. iOS compatibility is not confirmed; do not treat the desktop/web checks as an iPhone validation.
 
 [PR #10262: task context menu actions](https://github.com/super-productivity/super-productivity/pull/10262) was merged into Super Productivity and is included in v19.2.0. It adds the official `registerTaskContextMenuEntry` API, passes the clicked task ID and places plugin actions in the task menu. This plugin's current release requires 19.3.1 for its priority integration; 19.2.0 is not the supported version for this release.
 

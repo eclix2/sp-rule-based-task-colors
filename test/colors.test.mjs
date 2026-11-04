@@ -1,0 +1,64 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  normalizeColor,
+  readColor,
+  encodeColor,
+  colorCss,
+  escapeHtml,
+} from '../src/colors.js';
+
+test('only hex colors enter persisted state and CSS', () => {
+  assert.equal(normalizeColor(' #AbC '), '#aabbcc');
+  for (const value of [
+    'red',
+    '#12',
+    '#abcdef; } body {color:red',
+    'url(https://example.test)',
+    {},
+    null,
+  ]) {
+    assert.equal(normalizeColor(value), null);
+  }
+  assert.equal(readColor(encodeColor('#aabbcc')), '#aabbcc');
+  for (const value of [
+    null,
+    '{',
+    '{"v":2,"color":"#ffffff"}',
+    '{"v":1,"color":{}}',
+    encodeColor(null),
+  ]) {
+    assert.equal(readColor(value), null);
+  }
+});
+
+test('CSS owns only the chosen row in all interaction states and respects forced colors', () => {
+  const css = colorCss(
+    new Map([
+      ['parent', '#aabbcc'],
+      ['bad', 'red; }'],
+    ]),
+    (s) => s,
+  );
+  assert.match(css, /forced-colors: none/);
+  assert.match(
+    css,
+    /task\[data-task-id="parent"\] > swipe-block/,
+  );
+  assert.match(css, /> swipe-block > \.inner-wrapper > \.inner-wrapper > \.first-line/);
+  assert.doesNotMatch(css, /> \.box/);
+  assert.doesNotMatch(css, /:not\(|:hover/);
+  assert.match(css, /background: color-mix\([^;]+ !important;/);
+  assert.doesNotMatch(css, /bad|outline:|--task-c-bg:/);
+  assert.equal(
+    colorCss(new Map(), (s) => s),
+    '',
+  );
+});
+
+test('dialog strings are escaped before entering host HTML', () => {
+  assert.equal(
+    escapeHtml('<input "x" & \'y\'>'),
+    '&lt;input &quot;x&quot; &amp; &#39;y&#39;&gt;',
+  );
+});

@@ -1,0 +1,31 @@
+{
+  "id": "sp-task-color-plugin",
+  "name": "Task Colors",
+  "manifestVersion": 1,
+  "version": "0.3.0",
+  "minSupVersion": "19.3.1",
+  "description": "Choose, change and reset synced colors for tasks and subtasks.",
+  "iFrame": false,
+  "isSkipMenuEntry": true,
+  "icon": "icon.svg",
+  "hooks": [
+    "persistedDataChanged",
+    "anyTaskUpdate",
+    "workContextChange",
+    "action",
+    "languageChange"
+  ],
+  "permissions": [
+    "getTasks",
+    "openDialog",
+    "showSnack",
+    "persistDataSynced",
+    "loadSyncedData"
+  ],
+  "i18n": {
+    "languages": [
+      "en",
+      "ru"
+    ]
+  }
+}

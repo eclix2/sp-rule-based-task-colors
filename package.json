@@ -1,0 +1,21 @@
+{
+  "name": "sp-task-color-plugin",
+  "version": "0.3.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "description": "Synced task background colors for Super Productivity",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "check": "npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "fflate": "0.8.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Zombiehamser/sp-task-color-plugin.git"
+  }
+}

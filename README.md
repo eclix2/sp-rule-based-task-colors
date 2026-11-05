@@ -14,6 +14,18 @@ Color-code tasks and subtasks in [Super Productivity](https://super-productivity
 - A separate bulk action for existing tasks, with preview, cancellation and recovery.
 - Assignments, priority settings and the latest bulk recovery journal use the app's plugin sync storage.
 
+## Screenshots
+
+Super Productivity 19.3.1 with Task Colors 0.3.0. All tasks shown are demonstration data. Red, yellow and green follow task priorities; the blue parent task and purple subtask have independent manual colors.
+
+### Light theme
+
+![Task Colors in the light theme: priority colors and independent task and subtask colors](docs/images/task-colors-light.png)
+
+### Dark theme
+
+![The same tasks and colors in the dark theme](docs/images/task-colors-dark.png)
+
 ## Compatibility and upstream support
 
 **Requires Super Productivity 19.3.1 or later. Windows and web 19.3.1 are the tested baseline.** Later versions may need verification because rendering uses an adapter for the app's internal task-row markup. Board cards, calendar blocks and archived views are not verified.

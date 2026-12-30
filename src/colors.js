@@ -8,6 +8,7 @@ export const PALETTE = [
   ['blue', '#0020ff'],
   ['purple', '#9b00e6'],
   ['pink', '#ff00c7'],
+  ['brown', '#964b00'],
   ['white', '#ffffff'],
 ];
 

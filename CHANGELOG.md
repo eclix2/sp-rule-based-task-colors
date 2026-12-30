@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.3
+
+- Added a brown swatch.
+
 ## 0.6.2
 
 - Added a white swatch, and changed the red, cyan, blue and purple swatches. White shows as gray on the dark theme and is not visible on a white background.

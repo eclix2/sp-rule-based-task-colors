@@ -1,25 +1,22 @@
-# sp-task-color-plugin
+# Rule-Based Task Colors
 
-[Русская версия](README.ru.md)
-
-> **This is a fork** of [Task Colors by Zombiehamser](https://github.com/Zombiehamser/sp-task-color-plugin). It adds automatic colors based on rules for the task title, tag or project. The fork's changes have automated tests but have not been verified on every platform.
+> **This is a fork** of [Task Colors by Zombiehamser](https://github.com/Zombiehamser/sp-task-color-plugin). It adds automatic colors based on rules for the task title, tag, project or priority. The fork's changes have automated tests but have not been verified on every platform.
 
 Color-code tasks and subtasks in [Super Productivity](https://super-productivity.com). Pick a color from the task context menu, or color tasks automatically by title, tag, project or priority.
 
-[Download the latest release](https://github.com/eclix2/sp-task-color-plugin-name-rules/releases/latest) · [All releases](https://github.com/eclix2/sp-task-color-plugin-name-rules/releases) · [MIT license](LICENSE)
+[Download the latest release](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) · [All releases](https://github.com/eclix2/sp-rule-based-task-colors/releases) · [MIT license](LICENSE)
 
 ## Features
 
 - Eight preset colors, a custom color picker, reset and repeat-last-color actions.
 - Independent colors for tasks and subtasks, visible while hovering and selecting.
-- Color rules for task titles, tags and projects, applied automatically to new and changed tasks.
-- Optional priority colors: High red, Medium yellow, Low green. Each is editable.
+- Color rules for task titles, tags, projects and priorities, applied automatically to new and changed tasks.
 - A separate bulk action for existing tasks, with preview, cancellation and recovery.
-- Assignments, rules, priority settings and the latest bulk recovery journal use the app's plugin sync storage.
+- Assignments, rules and the latest bulk recovery journal use the app's plugin sync storage.
 
 ## Screenshots
 
-Super Productivity 19.3.1 with Task Colors 0.3.0. All tasks shown are demonstration data. Red, yellow and green follow task priorities; the blue parent task and purple subtask have independent manual colors.
+Super Productivity 19.3.1 with the original Task Colors 0.3.0. All tasks shown are demonstration data. Red, yellow and green follow task priorities; the blue parent task and purple subtask have independent manual colors.
 
 ### Light theme
 
@@ -43,18 +40,18 @@ Super Productivity 19.3.1 with Task Colors 0.3.0. All tasks shown are demonstrat
 
 **Back up Super Productivity first**, with the export in its settings.
 
-1. Open the [Release page](https://github.com/eclix2/sp-task-color-plugin-name-rules/releases/latest) and download `sp-task-color-plugin-0.4.0.zip`. Its SHA-256 is in the matching `.sha256` file.
-2. In Super Productivity open **Settings → Plugins**, choose the ZIP and confirm installation. Enable **Task Colors**.
+1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.5.0.zip`. Its SHA-256 is in the matching `.sha256` file.
+2. In Super Productivity open **Settings → Plugins**, choose the ZIP and confirm installation. Enable **Rule-Based Task Colors**.
 3. Right-click a task or subtask, open **Plugin actions** and choose a preset, **Custom task color…**, or **Reset task color**.
 
 GitHub's automatic **Source code** downloads contain the project sources and are not installable plugins.
 
-To update, or to switch from the original Task Colors, install the new ZIP over it. The plugin ID and existing v=1 color records are preserved. No task titles, notes, tags or priorities are changed. Use the same version on both devices for consistent behavior.
+To update, or to switch from the original Task Colors, install the new ZIP over it. It replaces the original, because both use the same plugin ID. The plugin ID and existing v=1 color records are preserved. No task titles, notes, tags or priorities are changed. Use the same version on both devices for consistent behavior.
 
 ## Color rules
 
-1. In **Settings → Plugins**, click the Task Colors gear icon.
-2. Under **Color rules**, click **Add rule**. Choose **Title contains**, **Title starts with**, **Has tag** or **In project**, then the text, tag or project, and a color.
+1. In **Settings → Plugins**, click the Rule-Based Task Colors gear icon.
+2. Click **Add rule**. Choose **Title contains**, **Title starts with**, **Has tag**, **In project** or **Has priority**, then the text, tag, project or priority, and a color.
 3. Use the arrows to change the order. If several rules match, the highest one wins.
 4. Click **Save settings**.
 
@@ -62,25 +59,23 @@ How rules behave:
 
 - New tasks are colored automatically. A change of title, tags, project or priority checks the rules again.
 - Titles ignore capital letters. Spaces at either end of the rule text are ignored.
-- Rules win over priority colors. Priority colors apply only when no rule matches.
-- A color set or reset by hand is kept until the task's title, tags, project or priority change. A matching rule, or an enabled priority color, then replaces it. If nothing matches, your color stays.
+- A color set or reset by hand is kept until the task's title, tags, project or priority change. A matching rule then replaces it. If nothing matches, your color stays.
 - When a task stops matching, its rule color is removed. Changing or deleting a rule updates the tasks colored by rules.
-- Subtasks are checked on their own title, tags and project. They do not inherit the parent's tags.
+- Subtasks are checked on their own title, tags, project and priority. They do not inherit the parent's tags.
 - Saving rules does not color older tasks that have no automatic color. Use **Apply color rules to existing tasks** for that: save first, reopen settings, then check the count and confirm.
+- If priority colors were switched on in an older version, they appear as three priority rules at the bottom of the list.
 - Tasks created while the plugin was not running are colored the next time it starts. Changes made to an uncolored older task during that time are not noticed.
 - A task that arrives by sync normally brings its color from the device that created it. If that device does not run this plugin, the task is colored at the next task change or restart on a device that does.
 
-## Configure priority colors
+## Color existing tasks
 
-1. In **Settings → Plugins**, click the Task Colors gear icon.
-2. Enable **Automatically color by priority**, adjust High/Medium/Low colors and click **Save settings**. Automation defaults to off. Enabling it preserves existing assignments; new tasks and changes of priority acquire the configured colors. Each subtask uses its own priority.
-3. Reopen settings and choose **Apply priority colors to existing tasks** when you want to recolor existing tasks. Review the change count and manual-color replacements, then confirm **Apply**. Unfinished, non-archived tasks in all projects are included by default; **Include completed tasks** is optional. This action also works with automation off.
+1. Save your rules, then reopen the settings.
+2. Tick **Include completed tasks** if you want those too, and click **Apply color rules to existing tasks**.
+3. Check the number of changes and of replaced manual colors, then click **Apply**.
 
-A color set by hand is kept until the task's title, tags, project or priority change. Removing priority clears only an automatically assigned color. Changing the palette updates managed tasks. Disabling automation keeps the last assignments.
+Tasks in all projects are included, except archived ones. Changes made after the preview are skipped. Cancel through the progress notification or reopen settings to stop the remaining queue; completed writes stay applied. The result reports applied, skipped and failed items.
 
-Save palette changes before reopening settings for a bulk action. Changes made after preview are skipped. Cancel through the progress notification or reopen settings to stop the remaining queue; completed writes stay applied. The result reports applied, skipped and failed items.
-
-**Restore colors before the last bulk operation** restores only assignments whose revision still matches that operation. Later assignments, even selecting the same color again, are skipped. A new nonempty bulk operation replaces the previous recovery point after a warning. An unchanged repeat preserves it. Restored automatic assignments remain subject to enabled automation.
+**Restore colors before the last bulk operation** restores only assignments whose revision still matches that operation. Later assignments, even selecting the same color again, are skipped. A new nonempty bulk operation replaces the previous recovery point after a warning. An unchanged repeat preserves it. Restored automatic colors remain subject to your rules.
 
 ## Sync, storage and limits
 
@@ -99,10 +94,10 @@ npm ci
 npm run check
 ```
 
-This runs the unit tests and builds `artifacts/sp-task-color-plugin-0.4.0.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
+This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.5.0.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
 
 ## Support and license
 
-[Report an issue](https://github.com/eclix2/sp-task-color-plugin-name-rules/issues) with plugin/app versions, platform, theme and reproduction steps using sample tasks. Remove personal information from screenshots. Never include credentials, sync databases or task exports.
+[Report an issue](https://github.com/eclix2/sp-rule-based-task-colors/issues) with plugin/app versions, platform, theme and reproduction steps using sample tasks. Remove personal information from screenshots. Never include credentials, sync databases or task exports.
 
 The [original plugin](https://github.com/Zombiehamser/sp-task-color-plugin) code and icon, and this fork, are [MIT licensed](LICENSE). Super Productivity is a separate project with its own license.

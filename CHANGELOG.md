@@ -1,8 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- Renamed to Rule-Based Task Colors. The plugin ID is unchanged, so it installs over earlier versions.
+- Priority is now a rule type in the same list, replacing the separate priority section. Priority colors that were switched on are carried over as rules at the bottom of the list.
+- English only: the Russian translation of the original plugin is not included.
+
 ## 0.4.0
 
-First release of the fork.
+First version of the fork.
 
 - Color rules by task title (contains or starts with), tag or project, edited and ordered in the plugin settings.
 - Rules color new and changed tasks automatically and win over priority colors.

@@ -1,15 +1,18 @@
 import { normalizeColor } from './colors.js';
 
-export const RULE_TYPES = ['contains', 'starts', 'tag', 'project'];
+export const RULE_TYPES = ['contains', 'starts', 'tag', 'project', 'priority'];
 const SPECIAL_TODAY = 'TODAY';
 
-// Rules without text, a tag or a project would match everything or nothing.
+export const PRIORITIES = ['3', '2', '1'];
+
+// Rules without a value would match everything or nothing.
 export function cleanRules(list) {
   if (!Array.isArray(list)) return [];
   return list.flatMap((rule) => {
     const value = typeof rule?.value === 'string' ? rule.value.trim() : '';
     const color = normalizeColor(rule?.color);
-    return RULE_TYPES.includes(rule?.type) && value && color
+    return RULE_TYPES.includes(rule?.type) && value && color &&
+      (rule.type !== 'priority' || PRIORITIES.includes(value))
       ? [{ type: rule.type, value, color }]
       : [];
   });
@@ -20,6 +23,7 @@ const text = (value) => String(value ?? '').trim().toLowerCase();
 function matches(rule, task) {
   if (rule.type === 'tag') return !!task.tagIds?.includes(rule.value);
   if (rule.type === 'project') return task.projectId === rule.value;
+  if (rule.type === 'priority') return typeof task.priority === 'number' && String(task.priority) === rule.value;
   const wanted = text(rule.value);
   if (!wanted) return false;
   const title = text(task.title);

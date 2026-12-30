@@ -17,8 +17,8 @@ await build({
 });
 const files = {};
 for (const file of [
-  'manifest.json', 'i18n/en.json', 'i18n/ru.json', 'icon.svg',
-  'README.md', 'README.ru.md', 'LICENSE', 'CHANGELOG.md',
+  'manifest.json', 'i18n/en.json', 'icon.svg',
+  'README.md', 'LICENSE', 'CHANGELOG.md',
 ]) {
   const contents = await readFile(path.join(root, file));
   // Git's Windows checkout conversion must not change an installable archive.
@@ -29,7 +29,9 @@ for (const file of [
 files['plugin.js'] = new Uint8Array(await readFile(path.join(root, 'dist/plugin.js')));
 // ZIP stores local calendar fields, not a timezone. Keep those fields fixed.
 const archive = zipSync(files, { level: 9, mtime: new Date(2026, 0, 1, 0, 0, 0) });
-const name = `${manifest.id}-${manifest.version}.zip`;
+// The file follows the fork's name. The plugin ID stays that of the original, so
+// installing over it keeps existing colors.
+const name = `sp-rule-based-task-colors-${manifest.version}.zip`;
 await mkdir(path.join(root, 'artifacts'), { recursive: true });
 await writeFile(path.join(root, 'artifacts', name), archive);
 const sha = createHash('sha256').update(archive).digest('hex');

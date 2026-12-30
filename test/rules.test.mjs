@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createPriority, DEFAULT_SETTINGS } from '../src/priority.js';
+import { createAutomation } from '../src/automation.js';
 import { cleanRules, ruleColor, signature } from '../src/rules.js';
 
 const RED = '#ff0000';
@@ -20,14 +20,14 @@ function fixture({ shared = new Map(), tasks = [] } = {}) {
     showSnack() {}, translate: (key) => key,
   };
   const controller = { setColor: (id, color, meta) => api.persistDataSynced(JSON.stringify({ v: 1, color, ...meta }), `task/${id}`) };
-  f.priority = createPriority(api, controller);
-  f.save = (rules, settings = DEFAULT_SETTINGS) => f.priority.saveSettings(settings, rules);
+  f.automation = createAutomation(api, controller);
+  f.save = (rules) => f.automation.saveRules(rules);
   f.color = (id) => JSON.parse(shared.get(`task/${id}`) || 'null')?.color ?? null;
-  f.add = async (task) => { tasks.push({ title: '', tagIds: [], projectId: 'p', created: Date.now(), ...task }); await f.priority.refresh(); };
-  f.edit = async (id, change) => { Object.assign(tasks.find((t) => t.id === id), change); await f.priority.refresh(); };
+  f.add = async (task) => { tasks.push({ title: '', tagIds: [], projectId: 'p', created: Date.now(), ...task }); await f.automation.refresh(); };
+  f.edit = async (id, change) => { Object.assign(tasks.find((t) => t.id === id), change); await f.automation.refresh(); };
   return f;
 }
-const withPriority = { ...DEFAULT_SETTINGS, enabled: true };
+const high = (color = RED) => ({ type: 'priority', value: '3', color });
 
 test('title rules: contains, starts with, capital letters, order and no match', () => {
   const starts = { type: 'starts', value: 'call', color: RED };
@@ -49,7 +49,7 @@ test('tag and project rules match by ID', () => {
 });
 
 test('empty and malformed rules are dropped', () => {
-  assert.deepEqual(cleanRules([contains('  '), contains(' a '), { type: 'tag', value: '', color: RED }, { type: 'nope', value: 'a', color: RED }, contains('a', 'red'), null]), [contains('a')]);
+  assert.deepEqual(cleanRules([contains('  '), contains(' a '), { type: 'tag', value: '', color: RED }, { type: 'priority', value: '9', color: RED }, { type: 'nope', value: 'a', color: RED }, contains('a', 'red'), null]), [contains('a')]);
   assert.deepEqual(cleanRules('broken'), []);
 });
 
@@ -64,7 +64,7 @@ test('signature follows title, tags, project and priority only, and never contai
 
 test('new tasks are colored, existing ones are not, and no match stays uncolored', async () => {
   const f = fixture({ tasks: [{ id: 'old', title: 'Invoice 1', tagIds: [], created: 1 }] });
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   await f.add({ id: 'new', title: 'Invoice 2' });
   await f.add({ id: 'other', title: 'Lunch' });
@@ -75,7 +75,7 @@ test('new tasks are colored, existing ones are not, and no match stays uncolored
 
 test('a task created empty and named afterwards is colored; renaming away clears the rule color', async () => {
   const f = fixture();
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice'), { type: 'tag', value: 't1', color: RED }, { type: 'project', value: 'work', color: GREEN }]);
   await f.add({ id: 'a' });
   assert.equal(f.color('a'), null);
@@ -89,28 +89,62 @@ test('a task created empty and named afterwards is colored; renaming away clears
   assert.equal(f.color('a'), RED);
 });
 
-test('rules win over priority colors, which return when no rule matches', async () => {
+test('priority rules match numbers only and follow the list order like any other rule', async () => {
+  assert.equal(ruleColor([high()], { title: '', priority: 3 }), RED);
+  for (const priority of [undefined, null, '3', 1, 99]) assert.equal(ruleColor([high()], { title: '', priority }), null);
   const f = fixture();
-  await f.priority.refresh();
-  await f.save([contains('invoice')], withPriority);
+  await f.automation.refresh();
+  await f.save([contains('invoice'), high()]);
   await f.add({ id: 'a', title: 'Invoice', priority: 3 });
   assert.equal(f.color('a'), BLUE);
-  await f.edit('a', { title: 'Lunch' });
-  assert.equal(f.color('a'), DEFAULT_SETTINGS.palette[3]);
+  await f.save([high(), contains('invoice')]);
+  assert.equal(f.color('a'), RED);
   await f.edit('a', { priority: null });
+  assert.equal(f.color('a'), BLUE);
+  await f.edit('a', { title: 'Lunch' });
   assert.equal(f.color('a'), null);
+});
+
+test('switched-on priority colors from older versions become rules at the bottom of the list', async () => {
+  const f = fixture({ tasks: [
+    { id: 'old', title: 'x', tagIds: [], priority: 3, created: 1 },
+    { id: 'manual', title: 'x', tagIds: [], priority: 3, created: 1 },
+  ] });
+  f.shared.set('priority/settings', JSON.stringify({ enabled: true, palette: { 1: '#111111', 2: 'bad', 3: RED } }));
+  f.shared.set('rules/settings', JSON.stringify({ v: 1, since: 5, rules: [contains('invoice')] }));
+  f.shared.set('task/old', JSON.stringify({ v: 1, color: RED, auto: true, revision: 'r' }));
+  f.shared.set('task/manual', JSON.stringify({ v: 1, color: GREEN }));
+  const { rules } = await f.automation.loadRules();
+  assert.deepEqual(rules, [contains('invoice'), high(), { type: 'priority', value: '2', color: '#fbbc04' }, { type: 'priority', value: '1', color: '#111111' }]);
+  await f.automation.refresh();
+  assert.deepEqual([f.color('old'), f.color('manual')], [RED, GREEN]);
+  // Deleting the migrated rules is final, and clears the colors they set.
+  await f.save([contains('invoice')]);
+  assert.deepEqual((await f.automation.loadRules()).rules, [contains('invoice')]);
+  assert.deepEqual([f.color('old'), f.color('manual')], [null, GREEN]);
+});
+
+test('switched-off priority colors are not migrated, and their last colors stay until the task changes', async () => {
+  const f = fixture({ tasks: [{ id: 'old', title: 'x', tagIds: [], priority: 3, created: 1 }] });
+  f.shared.set('priority/settings', JSON.stringify({ enabled: false, palette: {} }));
+  f.shared.set('task/old', JSON.stringify({ v: 1, color: RED, auto: true, revision: 'r' }));
+  await f.automation.refresh();
+  assert.deepEqual((await f.automation.loadRules()).rules, []);
+  assert.equal(f.color('old'), RED);
+  await f.edit('old', { priority: null });
+  assert.equal(f.color('old'), null);
 });
 
 test('a hand-set color survives refresh, saving rules and restart, until the task changes and a rule matches', async () => {
   const f = fixture();
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   await f.add({ id: 'a', title: 'Invoice' });
-  await f.priority.manual('a', GREEN);
-  await f.priority.refresh();
+  await f.automation.manual('a', GREEN);
+  await f.automation.refresh();
   assert.equal(f.color('a'), GREEN);
   const restarted = fixture({ shared: f.shared, tasks: f.tasks });
-  await restarted.priority.refresh();
+  await restarted.automation.refresh();
   assert.equal(restarted.color('a'), GREEN);
   // No rule matches the new title: keep it, also when a matching rule is saved later.
   await restarted.edit('a', { title: 'Lunch' });
@@ -122,45 +156,44 @@ test('a hand-set color survives refresh, saving rules and restart, until the tas
 
 test('coloring by hand right after a rename is not overwritten', async () => {
   const f = fixture();
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   await f.add({ id: 'a', title: 'Lunch' });
   f.tasks[0].title = 'Invoice';
-  await f.priority.manual('a', GREEN);
-  await f.priority.refresh();
+  await f.automation.manual('a', GREEN);
+  await f.automation.refresh();
   assert.equal(f.color('a'), GREEN);
 });
 
 test('resetting a color by hand also holds until the task changes', async () => {
   const f = fixture();
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   await f.add({ id: 'a', title: 'Invoice' });
-  await f.priority.manual('a', null);
-  await f.priority.refresh();
+  await f.automation.manual('a', null);
+  await f.automation.refresh();
   assert.equal(f.color('a'), null);
 });
 
-test('rules are saved and reloaded; saving without rules keeps them', async () => {
+test('rules are saved and reloaded; broken data gives no rules', async () => {
   const f = fixture();
   await f.save([contains(' invoice '), contains('')]);
-  await f.priority.saveSettings(DEFAULT_SETTINGS);
   const next = fixture({ shared: f.shared });
-  assert.deepEqual((await next.priority.loadRules()).rules, [contains('invoice')]);
+  assert.deepEqual((await next.automation.loadRules()).rules, [contains('invoice')]);
   f.shared.set('rules/settings', 'broken');
-  assert.deepEqual((await next.priority.loadRules()).rules, []);
+  assert.deepEqual((await next.automation.loadRules()).rules, []);
 });
 
 test('tasks added and renamed while the plugin was not running are picked up at startup', async () => {
   const f = fixture({ tasks: [{ id: 'old', title: 'Invoice', tagIds: [], created: 1 }] });
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   await f.add({ id: 'named', title: 'Lunch' });
-  await f.priority.manual('named', GREEN);
+  await f.automation.manual('named', GREEN);
   f.tasks.push({ id: 'offline', title: 'Invoice', tagIds: [], created: Date.now() + 1000 });
   f.tasks[1].title = 'Invoice';
   const next = fixture({ shared: f.shared, tasks: f.tasks });
-  await next.priority.refresh();
+  await next.automation.refresh();
   assert.equal(next.color('offline'), BLUE);
   assert.equal(next.color('named'), BLUE);
   assert.equal(next.color('old'), null);
@@ -168,7 +201,7 @@ test('tasks added and renamed while the plugin was not running are picked up at 
 
 test('changing a rule color updates its tasks; deleting the rule clears them', async () => {
   const f = fixture();
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   await f.add({ id: 'a', title: 'Invoice' });
   await f.save([contains('invoice', RED)]);
@@ -179,16 +212,16 @@ test('changing a rule color updates its tasks; deleting the rule clears them', a
 
 test('a failed write is retried by the next event', async () => {
   const f = fixture();
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
   f.fail = 'task/a';
   await assert.rejects(f.add({ id: 'a', title: 'Invoice' }));
   f.fail = undefined;
-  await f.priority.refresh();
+  await f.automation.refresh();
   assert.equal(f.color('a'), BLUE);
 });
 
-test('bulk rules color only matching unfinished tasks and can be undone; bulk priority leaves rule matches alone', async () => {
+test('bulk rules color only matching unfinished tasks and can be undone', async () => {
   const f = fixture({ tasks: [
     { id: 'a', title: 'Invoice', tagIds: [], created: 1, priority: 3 },
     { id: 'b', title: 'Lunch', tagIds: [], created: 1, priority: 3 },
@@ -196,15 +229,14 @@ test('bulk rules color only matching unfinished tasks and can be undone; bulk pr
     { id: 'd', title: 'Invoice', tagIds: [], created: 1 },
   ] });
   f.shared.set('task/d', `{"v":1,"color":"${GREEN}"}`);
-  await f.priority.refresh();
+  await f.automation.refresh();
   await f.save([contains('invoice')]);
-  const plan = await f.priority.plan(false, 'rules');
+  const plan = await f.automation.plan(false);
   assert.deepEqual(plan.changes.map((c) => [c.id, c.manual]), [['a', false], ['d', true]]);
-  assert.equal((await f.priority.bulk(plan)).applied, 2);
+  assert.equal((await f.automation.bulk(plan)).applied, 2);
   assert.deepEqual(['a', 'b', 'c', 'd'].map(f.color), [BLUE, null, null, BLUE]);
-  assert.equal((await f.priority.plan(false, 'rules')).changes.length, 0);
-  assert.deepEqual((await f.priority.plan(false, 'priority')).changes.map((c) => c.id), ['b']);
-  assert.equal((await f.priority.undo()).applied, 2);
-  await f.priority.refresh();
+  assert.equal((await f.automation.plan(false)).changes.length, 0);
+  assert.equal((await f.automation.undo()).applied, 2);
+  await f.automation.refresh();
   assert.deepEqual(['a', 'd'].map(f.color), [null, GREEN]);
 });

@@ -1,5 +1,5 @@
 import { PALETTE } from './colors.js';
-import { RULE_TYPES } from './rules.js';
+import { PRIORITIES, RULE_TYPES } from './rules.js';
 
 const COLOR_STYLE = 'width:3rem;height:2.25rem;padding:2px;border:1px solid currentColor;vertical-align:middle';
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
@@ -26,19 +26,26 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
   let rows = [];
   const list = el('div');
 
+  const isTextType = (type) => type === 'contains' || type === 'starts';
+  const pickers = {
+    tag: { name: 'ruleChooseTag', items: tags },
+    project: { name: 'ruleChooseProject', items: projects },
+    priority: { name: 'ruleChoosePriority', items: PRIORITIES.map((id) => ({ id, title: t(`priority${id}`) })) },
+  };
+
   function valueInput(type, value) {
-    if (type !== 'tag' && type !== 'project') {
+    if (isTextType(type)) {
       const input = label(el('input', { type: 'text', value, placeholder: t('ruleText') }), t('ruleText'));
       input.style.maxWidth = '100%';
       return input;
     }
-    const items = type === 'tag' ? tags : projects;
-    const choices = [{ id: '', title: t(type === 'tag' ? 'ruleChooseTag' : 'ruleChooseProject') }, ...items];
+    const { name, items } = pickers[type];
+    const choices = [{ id: '', title: t(name) }, ...items];
     // Keep a rule whose tag or project was deleted visible instead of silently changing it.
     if (value && !items.some((item) => item.id === value)) choices.push({ id: value, title: t('ruleMissing') });
     const select = label(
       el('select', {}, choices.map((item) => el('option', { value: item.id, textContent: item.title }))),
-      t(type === 'tag' ? 'ruleChooseTag' : 'ruleChooseProject'),
+      t(name),
     );
     select.style.maxWidth = '100%';
     select.value = value;
@@ -63,9 +70,9 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
       rows.splice(to, 0, row);
       list.replaceChildren(...rows.map((item) => item.node));
     };
-    let isText = rule.type === 'contains' || rule.type === 'starts';
+    let isText = isTextType(rule.type);
     type.addEventListener('change', () => {
-      const nextIsText = type.value === 'contains' || type.value === 'starts';
+      const nextIsText = isTextType(type.value);
       // Switching between the two text types keeps what was typed.
       const next = valueInput(type.value, isText && nextIsText ? value.value : '');
       isText = nextIsText;

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { registerColorMenu } from '../src/menu.js';
 import { PALETTE } from '../src/colors.js';
 import english from '../i18n/en.json' with { type: 'json' };
-import russian from '../i18n/ru.json' with { type: 'json' };
 
 function fixture() {
   const entries = [];
@@ -72,10 +71,10 @@ test('repeat last color is session-only, accepts custom colors and survives rese
   await f.dialogs[0].buttons[1].onClick();
   assert.equal(entry('task-color-last').label, 'Repeat last color (#abcdef)');
   await entry('task-color-reset').onClick({ taskId: 'original' });
-  f.setLanguage(russian);
+  f.setLanguage({ menuPrefix: 'Aufgabenfarbe', blue: 'Blau', lastColor: 'Letzte Farbe' });
   assert.equal(f.entries.length, 11);
-  assert.equal(entry('task-color-blue').label, 'Цвет задачи: Синий');
-  assert.equal(entry('task-color-last').label, 'Повторить последний цвет (#abcdef)');
+  assert.equal(entry('task-color-blue').label, 'Aufgabenfarbe: Blau');
+  assert.equal(entry('task-color-last').label, 'Letzte Farbe (#abcdef)');
   await entry('task-color-last').onClick({ taskId: 'child' });
   assert.deepEqual(f.writes.at(-1), { id: 'child', color: '#abcdef' });
   assert.equal(f.dialogs.length, 1);

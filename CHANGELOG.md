@@ -1,5 +1,60 @@
 # Changelog
 
+## 0.7.1
+
+- Due date rules now also replace an old hand-set color from 0.3.0 once its task changes.
+- A subtask that matches a rule never copies its parent's color.
+- Hand-set colors no longer flash another color at start-up, and the plugin does less work while a task is tracked.
+
+## 0.7.0
+
+- Due date rules: overdue and due today.
+- A switch below the rules lets subtasks use their parent's color when no rule matches them.
+
+## 0.6.3
+
+- Added a brown swatch.
+
+## 0.6.2
+
+- Added a white swatch, and changed the red, cyan, blue and purple swatches. White shows as gray on the dark theme and is not visible on a white background.
+
+## 0.6.1
+
+- Eight new swatch colors that are easier to tell apart: red, orange, yellow, green, cyan, blue, purple and pink. Existing rules and tasks keep their colors.
+
+## 0.6.0
+
+- Rules use the eight color swatches instead of a color spectrum. A rule with another color keeps it.
+- The task menu has one entry, "Task color…", which opens the swatches, a custom color and "no color". It replaces the separate entries for each color, reset and repeat last color.
+
+## 0.5.2
+
+- New subtasks are colored as soon as they are added, and deleting a tag updates its tasks at once.
+- Every settings button except Cancel saves your rules, and a failed save reopens the settings with your edits.
+- A color set by hand in 0.3.0 is no longer replaced when its task is restored.
+- Rule colors stay if the saved rules cannot be read.
+- Saving rules switches off the old priority setting, so an older version cannot bring it back.
+
+## 0.5.1
+
+- The choice to color completed tasks moved from the settings to the confirmation of the bulk action, the only place it applies.
+
+## 0.5.0
+
+- Renamed to Rule-Based Task Colors. The plugin ID is unchanged, so it installs over earlier versions.
+- Priority is now a rule type in the same list, replacing the separate priority section. Priority colors that were switched on are carried over as rules at the bottom of the list.
+- English only: the Russian translation of the original plugin is not included.
+
+## 0.4.0
+
+First version of the fork.
+
+- Color rules by task title (contains or starts with), tag or project, edited and ordered in the plugin settings.
+- Rules color new and changed tasks automatically and win over priority colors.
+- Separate bulk action to apply rules to existing tasks, with the same preview and recovery as priority colors.
+- Changed: a color set by hand is kept until the task's title, tags, project or priority change. Before, priority colors replaced it at once.
+
 ## 0.3.0
 
 - Task and subtask background tints, eight presets, custom colors and reset.

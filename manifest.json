@@ -1,10 +1,10 @@
 {
   "id": "sp-task-color-plugin",
-  "name": "Task Colors",
+  "name": "Rule-Based Task Colors",
   "manifestVersion": 1,
-  "version": "0.3.0",
+  "version": "0.7.1",
   "minSupVersion": "19.3.1",
-  "description": "Choose, change and reset synced colors for tasks and subtasks.",
+  "description": "Color tasks by hand, or automatically with rules for title, tag, project, priority or due date.",
   "iFrame": false,
   "isSkipMenuEntry": true,
   "icon": "icon.svg",
@@ -13,10 +13,14 @@
     "anyTaskUpdate",
     "workContextChange",
     "action",
-    "languageChange"
+    "languageChange",
+    "dataChanged",
+    "dayChange"
   ],
   "permissions": [
     "getTasks",
+    "getAllTags",
+    "getAllProjects",
     "openDialog",
     "showSnack",
     "persistDataSynced",
@@ -24,8 +28,7 @@
   ],
   "i18n": {
     "languages": [
-      "en",
-      "ru"
+      "en"
     ]
   }
 }

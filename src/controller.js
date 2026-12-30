@@ -1,7 +1,8 @@
-import { readColor, encodeColor, normalizeColor } from './colors.js';
+import { readColor, encodeColor, isHandSet, normalizeColor } from './colors.js';
 
 export function createController(api, render, timers = globalThis) {
   const colors = new Map();
+  const hand = new Set();
   const pending = new Map();
   const known = new Set();
   let alive = true;
@@ -9,6 +10,7 @@ export function createController(api, render, timers = globalThis) {
   let running;
   let dirty = false;
   let fullRequested = false;
+  const setHand = (id, value) => { if (value) hand.add(id); else hand.delete(id); };
 
   async function refresh(full = true) {
     if (!alive) return;
@@ -25,7 +27,7 @@ export function createController(api, render, timers = globalThis) {
         const ids = new Set(tasks.map((task) => task.id));
         const toLoad = [...ids].filter((id) => loadAll || !known.has(id));
         for (const id of colors.keys()) if (!ids.has(id)) colors.delete(id);
-        for (const id of known) if (!ids.has(id)) known.delete(id);
+        for (const id of known) if (!ids.has(id)) { known.delete(id); hand.delete(id); }
         let cursor = 0;
         const worker = async () => {
           while (alive && cursor < toLoad.length) {
@@ -38,11 +40,12 @@ export function createController(api, render, timers = globalThis) {
             const color = readColor(raw);
             if (color) colors.set(id, color);
             else colors.delete(id);
+            setHand(id, isHandSet(raw));
             known.add(id);
           }
         };
         await Promise.all(Array.from({ length: Math.min(8, toLoad.length) }, worker));
-        if (alive) render(colors);
+        if (alive) render(colors, hand);
       }
     })();
     try {
@@ -71,15 +74,18 @@ export function createController(api, render, timers = globalThis) {
     if (!alive) return;
     if (!tasks.some((task) => task.id === id)) throw new Error('TASK_NOT_FOUND');
     const previous = colors.get(id);
+    const previousHand = hand.has(id);
+    const raw = metadata ? JSON.stringify({ v: 1, color, ...metadata }) : encodeColor(color);
     const previousWrite = pending.get(id);
     if (previousWrite) timers.clearTimeout(previousWrite.timer);
     const write = {};
     pending.set(id, write);
     if (color) colors.set(id, color);
     else colors.delete(id);
-    render(colors);
+    setHand(id, isHandSet(raw));
+    render(colors, hand);
     try {
-      await api.persistDataSynced(metadata ? JSON.stringify({ v: 1, color, ...metadata }) : encodeColor(color), `task/${id}`);
+      await api.persistDataSynced(raw, `task/${id}`);
       if (!alive || pending.get(id) !== write) return;
       // The host coalesces same-key writes for one second. This is one
       // reconciliation per edit, not polling; it does not claim disk durability.
@@ -93,7 +99,8 @@ export function createController(api, render, timers = globalThis) {
         pending.delete(id);
         if (previous) colors.set(id, previous);
         else colors.delete(id);
-        render(colors);
+        setHand(id, previousHand);
+        render(colors, hand);
       }
       throw error;
     }

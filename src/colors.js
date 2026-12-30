@@ -1,12 +1,15 @@
+// Chosen to stay easy to tell apart after the 30% tint, on dark and light themes.
 export const PALETTE = [
-  ['blue', '#4285f4'],
-  ['green', '#34a853'],
-  ['yellow', '#fbbc04'],
-  ['orange', '#fa7b17'],
-  ['red', '#ea4335'],
-  ['purple', '#a142f4'],
-  ['pink', '#f439a0'],
-  ['teal', '#24c1e0'],
+  ['red', '#ff0000'],
+  ['orange', '#ff7a00'],
+  ['yellow', '#fbe600'],
+  ['green', '#00d000'],
+  ['cyan', '#00ffff'],
+  ['blue', '#0020ff'],
+  ['purple', '#9b00e6'],
+  ['pink', '#ff00c7'],
+  ['brown', '#964b00'],
+  ['white', '#ffffff'],
 ];
 
 export function normalizeColor(value) {
@@ -26,6 +29,17 @@ export function readColor(raw) {
     return value?.v === 1 ? normalizeColor(value.color) : null;
   } catch {
     return null;
+  }
+}
+
+/** True for a color, or "no color", that the user picked for this task. */
+export function isHandSet(raw) {
+  try {
+    const value = JSON.parse(raw);
+    // Records from before 0.7.0 have no `hand`: any color not set by a rule was.
+    return value?.hand ?? (value?.auto !== true && readColor(raw) !== null);
+  } catch {
+    return false;
   }
 }
 

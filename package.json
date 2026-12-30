@@ -1,6 +1,6 @@
 {
-  "name": "sp-task-color-plugin",
-  "version": "0.3.0",
+  "name": "sp-rule-based-task-colors",
+  "version": "0.7.1",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -12,10 +12,11 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "fflate": "0.8.3"
+    "fflate": "0.8.3",
+    "jsdom": "31.3.0"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Zombiehamser/sp-task-color-plugin.git"
+    "url": "https://github.com/eclix2/sp-rule-based-task-colors.git"
   }
 }

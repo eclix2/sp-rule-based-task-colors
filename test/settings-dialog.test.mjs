@@ -140,5 +140,5 @@ test('a rule color is chosen from swatches, and a color outside them is kept', a
   f.all('ruleColor')[1].click();
   assert.equal(f.all('green').length, 0);
   await f.press('saveSettings');
-  assert.deepEqual(f.saved[0].map((r) => r.color), ['#34a853', '#123456']);
+  assert.deepEqual(f.saved[0].map((r) => r.color), ['#00d000', '#123456']);
 });

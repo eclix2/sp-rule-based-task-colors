@@ -1,12 +1,13 @@
+// Chosen to stay easy to tell apart after the 30% tint, on dark and light themes.
 export const PALETTE = [
-  ['blue', '#4285f4'],
-  ['green', '#34a853'],
-  ['yellow', '#fbbc04'],
-  ['orange', '#fa7b17'],
-  ['red', '#ea4335'],
-  ['purple', '#a142f4'],
-  ['pink', '#f439a0'],
-  ['teal', '#24c1e0'],
+  ['red', '#e60000'],
+  ['orange', '#ff7a00'],
+  ['yellow', '#fbe600'],
+  ['green', '#00d000'],
+  ['cyan', '#00d5e0'],
+  ['blue', '#0060ff'],
+  ['purple', '#7a00ff'],
+  ['pink', '#ff00c7'],
 ];
 
 export function normalizeColor(value) {

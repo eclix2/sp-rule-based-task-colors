@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- Eight new swatch colors that are easier to tell apart: red, orange, yellow, green, cyan, blue, purple and pink. Existing rules and tasks keep their colors.
+
 ## 0.6.0
 
 - Rules use the eight color swatches instead of a color spectrum. A rule with another color keeps it.

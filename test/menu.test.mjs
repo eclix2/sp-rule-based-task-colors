@@ -65,7 +65,7 @@ test('every swatch, no color and a custom color apply to the clicked task and cl
 });
 
 test('the current color is marked, also when it is not a preset; closing changes nothing', async () => {
-  for (const [current, name] of [['#34a853', 'Green'], ['#123456', 'Other color'], [undefined, 'No color']]) {
+  for (const [current, name] of [['#00d000', 'Green'], ['#123456', 'Other color'], [undefined, 'No color']]) {
     const f = fixture({ current });
     await f.open();
     assert.deepEqual(f.pressed(), [name]);
@@ -80,7 +80,7 @@ test('if the dialog cannot be closed for the user, the color is still set', asyn
   await f.open();
   f.swatch('Blue').click();
   await tick();
-  assert.deepEqual(f.writes, [['a', '#4285f4']]);
+  assert.deepEqual(f.writes, [['a', '#0060ff']]);
   assert.equal(f.isOpen, true);
 });
 

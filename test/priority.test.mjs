@@ -44,10 +44,13 @@ test('enabling preserves old manual colors; creation/change enroll, subtask is i
   assert.equal(color(f, 'old').color, '#123456');
 });
 
-test('priority overrides manual input; disabling freezes assignments; restart and palette updates reconcile managed only', async () => {
+test('manual input is kept until the priority changes; disabling freezes assignments; restart and palette updates reconcile managed only', async () => {
   const f = fixture(); await f.priority.refresh(); await enable(f);
-  await f.priority.manual('old', '#000000');
-  assert.equal(color(f, 'old').color, '#ea4335');
+  await f.priority.manual('old', '#000000'); await f.priority.refresh();
+  assert.equal(color(f, 'old').color, '#000000');
+  f.tasks[0].priority = 2; await f.priority.refresh();
+  assert.equal(color(f, 'old').color, '#fbbc04');
+  f.tasks[0].priority = 3; await f.priority.refresh();
   await f.priority.saveSettings(DEFAULT_SETTINGS);
   f.tasks[0].priority = 1; await f.priority.refresh();
   assert.equal(color(f, 'old').color, '#ea4335');

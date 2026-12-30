@@ -1,6 +1,6 @@
 {
   "name": "sp-task-color-plugin",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -16,6 +16,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Zombiehamser/sp-task-color-plugin.git"
+    "url": "https://github.com/eclix2/sp-task-color-plugin-name-rules.git"
   }
 }

@@ -17,6 +17,8 @@ const translate = (key) => {
 };
 const facade = {
   getTasks: () => api.getTasks(),
+  getAllTags: () => api.getAllTags(),
+  getAllProjects: () => api.getAllProjects(),
   loadSyncedData: (key) => api.loadSyncedData(key),
   persistDataSynced: (value, key) => api.persistDataSynced(value, key),
   showSnack: (cfg) => api.showSnack(cfg),
@@ -67,6 +69,9 @@ api.registerHook(api.Hooks.WORK_CONTEXT_CHANGE, () => controller.schedule(false)
 // the original action object, so only this specific restoration needs a read.
 api.registerHook(api.Hooks.ACTION, ({ action }) => {
   if (action?.type === '[Task Shared] restoreTask') controller.schedule(false);
+  // ANY_TASK_UPDATE also leaves out project moves, bulk edits and tags or
+  // projects typed into a title, which all belong to this action group.
+  if (action?.type?.startsWith('[Task Shared]')) schedulePriority();
 });
 api.onReady(() =>
   Promise.all([controller.refresh(), priority.refresh()]).catch(() => {

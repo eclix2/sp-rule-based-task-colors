@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.0
+
+- Deadline rules: overdue, today, tomorrow, this week, next week and this month.
+- Due date rules have the same options. Existing due date rules keep working.
+- The settings page explains the order of the rules.
+
 ## 0.7.1
 
 - Due date rules now also replace an old hand-set color from 0.3.0 once its task changes.

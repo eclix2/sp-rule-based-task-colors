@@ -93,7 +93,7 @@ export function createAutomation(api, controller) {
       } else if (raw && changed) {
         // Nothing applies: keep the color, but remember this state so that
         // saving a new rule later does not recolor the task, and that a color
-        // set by hand no longer outranks due dates.
+        // set by hand no longer outranks date rules.
         await write(task, { color: readColor(raw), auto: saved.auto === true, hand: false }, saved.revision);
       }
       baseline.set(task.id, sig);

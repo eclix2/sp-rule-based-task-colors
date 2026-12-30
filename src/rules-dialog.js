@@ -1,5 +1,5 @@
 import { PALETTE } from './colors.js';
-import { DUE_STATES, PRIORITIES, RULE_TYPES } from './rules.js';
+import { PERIODS, PRIORITIES, RULE_TYPES } from './rules.js';
 import { paintSwatch, swatchRow } from './swatches.js';
 
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
@@ -27,11 +27,13 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
   const list = el('div');
 
   const isTextType = (type) => type === 'contains' || type === 'starts';
+  const periods = { name: 'ruleChooseWhen', items: PERIODS.map((id) => ({ id, title: t(`when_${id}`) })) };
   const pickers = {
     tag: { name: 'ruleChooseTag', items: tags },
     project: { name: 'ruleChooseProject', items: projects },
     priority: { name: 'ruleChoosePriority', items: PRIORITIES.map((id) => ({ id, title: t(`priority${id}`) })) },
-    due: { name: 'ruleChooseDue', items: DUE_STATES.map((id) => ({ id, title: t(`due_${id}`) })) },
+    due: periods,
+    deadline: periods,
   };
 
   function valueInput(type, value) {

@@ -1,8 +1,8 @@
 # Rule-Based Task Colors
 
-> **This is a fork** of [Task Colors by Zombiehamser](https://github.com/Zombiehamser/sp-task-color-plugin). It adds automatic colors based on rules for the task title, tag, project, priority or due date. The fork's changes have automated tests but have not been verified on every platform.
+> **This is a fork** of [Task Colors by Zombiehamser](https://github.com/Zombiehamser/sp-task-color-plugin). It adds automatic colors based on rules for the task title, tag, project, priority, due date or deadline. The fork's changes have automated tests but have not been verified on every platform.
 
-Color-code tasks and subtasks in [Super Productivity](https://super-productivity.com). Pick a color from the task context menu, or color tasks automatically by title, tag, project, priority or due date.
+Color-code tasks and subtasks in [Super Productivity](https://super-productivity.com). Pick a color from the task context menu, or color tasks automatically by title, tag, project, priority, due date or deadline.
 
 [Download the latest release](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) · [All releases](https://github.com/eclix2/sp-rule-based-task-colors/releases) · [MIT license](LICENSE)
 
@@ -10,7 +10,7 @@ Color-code tasks and subtasks in [Super Productivity](https://super-productivity
 
 - Ten color swatches for tasks and rules, plus a custom color or no color for single tasks.
 - Independent colors for tasks and subtasks, visible while hovering and selecting.
-- Color rules for task titles, tags, projects, priorities and due dates.
+- Color rules for task titles, tags, projects, priorities, due dates and deadlines.
 - Optional: subtasks copy their parent's color.
 - A separate bulk action for existing tasks, with preview, cancellation and recovery.
 - Assignments, rules and the latest bulk recovery journal use the app's plugin sync storage.
@@ -41,7 +41,7 @@ Super Productivity 19.3.1 with the original Task Colors 0.3.0. All tasks shown a
 
 **Back up Super Productivity first**, with the export in its settings.
 
-1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.7.1.zip`. Its SHA-256 is in the matching `.sha256` file.
+1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.8.0.zip`. Its SHA-256 is in the matching `.sha256` file.
 2. In Super Productivity open **Settings → Plugins**, choose the ZIP and confirm installation. Enable **Rule-Based Task Colors**.
 3. Right-click a task or subtask, open **Plugin actions** and click **Task color…**. Then click a swatch, **✕** for no color, or **Custom color**.
 
@@ -49,13 +49,13 @@ GitHub's automatic **Source code** downloads contain the project sources and are
 
 To update, or to switch from the original Task Colors, install the new ZIP over it. It replaces the original, because both use the same plugin ID. The plugin ID and existing v=1 color records are preserved. No task titles, notes, tags or priorities are changed.
 
-**Update every device that runs the plugin before you save rules again.** All versions share the same synced data. An older version drops the rule types and switches it does not know (priority before 0.5.0, due dates and the subtask switch before 0.7.0) when it saves rules, and versions before 0.5.0 can also remove priority colors.
+**Update every device that runs the plugin before you save rules again.** All versions share the same synced data. An older version drops the rule types and switches it does not know (priority before 0.5.0, due dates and the subtask switch before 0.7.0, deadlines and most date options before 0.8.0) when it saves rules, and versions before 0.5.0 can also remove priority colors.
 
 ## Color rules
 
 1. In **Settings → Plugins**, click the Rule-Based Task Colors gear icon.
-2. Click **Add rule**. Choose **Title contains**, **Title starts with**, **Has tag**, **In project**, **Has priority** or **Due date**, then the text, tag, project, priority or **Overdue** / **Due today**. Click the colored square to choose a swatch.
-3. Use the arrows to change the order. If several rules match, the highest one wins.
+2. Click **Add rule**. Choose **Title contains**, **Title starts with**, **Has tag**, **In project**, **Has priority**, **Due date** or **Deadline**, then the text, tag, project, priority or period. Click the colored square to choose a swatch.
+3. Use the arrows to change the order. If several rules match, the highest one wins, so put **Today** above **This week** and **This week** above **This month**.
 4. Click **Save settings**.
 
 How rules behave:
@@ -70,12 +70,13 @@ How rules behave:
 - Tasks created while the plugin was not running are colored the next time it starts, if they are newer than your last save of the rules. Changes made to an uncolored older task during that time are not noticed.
 - A task that arrives by sync normally brings its color from the device that created it. If that device does not run this plugin, the task is colored at the next task change or restart on a device that does.
 
-### Due dates and subtasks
+### Due dates, deadlines and subtasks
 
-- Due date rules apply to every unfinished task at once, without the button for existing tasks. The color appears and disappears as the day changes. **Due today** includes every task planned for today, so it colors most of the Today view.
-- A task counts as overdue from the day after its due date, like in the app. A task with a time earlier today is still **Due today**. Deadlines are not used.
-- **Subtasks use their parent's color when no rule matches them** is a switch below the rules. It copies the color that the parent shows, including a color set by hand or by a due date.
-- A color set by hand wins over both. If you chose no color for a task in a version before 0.7.0, choose it again to keep due date and parent colors off that task.
+- The periods are **Overdue**, **Today**, **Tomorrow**, **This week**, **Next week** and **This month**. This week and this month run from today to the end of the week or month; earlier dates are overdue. Weeks start on the first day of the week set in the app, or on Monday.
+- Due date and deadline rules apply to every unfinished task at once, without the button for existing tasks. The color appears and disappears as the day changes. Due **Today** includes every task planned for today, so it colors most of the Today view.
+- A task counts as overdue from the day after its due date, like in the app. A task with a time earlier today is still due **Today**. A deadline with a time is overdue as soon as that time has passed.
+- **Subtasks use their parent's color when no rule matches them** is a switch below the rules. It copies the color that the parent shows, including a color set by hand or by a date rule.
+- A color set by hand wins over both. If you chose no color for a task in a version before 0.7.0, choose it again to keep date and parent colors off that task.
 - A subtask that matches a rule never copies its parent. If it is an older subtask that is still uncolored, use the button for existing tasks.
 - These colors are worked out on each device and are not saved with the task. Changes that arrive by sync show within about a minute.
 
@@ -105,7 +106,7 @@ npm ci
 npm run check
 ```
 
-This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.7.1.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
+This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.8.0.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
 
 ## Support and license
 

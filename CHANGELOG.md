@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- Added a white swatch, and changed the red and purple swatches. White shows as gray on the dark theme and is not visible on a white background.
+
 ## 0.6.1
 
 - Eight new swatch colors that are easier to tell apart: red, orange, yellow, green, cyan, blue, purple and pink. Existing rules and tasks keep their colors.

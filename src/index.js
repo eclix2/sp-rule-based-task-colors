@@ -6,6 +6,14 @@ import { createAutomation } from './automation.js';
 import { registerSettings } from './settings-dialog.js';
 
 const api = PluginAPI;
+const RESTORE_ACTIONS = new Set(['[Task Shared] restoreTask', '[Task Shared] restoreDeletedTask']);
+const OTHER_TASK_ACTIONS = new Set([
+  '[Task] Add SubTask',
+  '[Task] Update multiple Tasks (simple)',
+  '[Task] Remove Tags from all Tasks',
+  '[Tag] Delete Tag',
+  '[Tag] Delete multiple Tags',
+]);
 // The packaged Windows host can initialize an installed plugin twice. Release
 // any prior instance's resources before taking ownership of this namespace.
 const lifecycleKey = Symbol.for('sp-task-color-plugin.lifecycle');
@@ -68,10 +76,10 @@ api.registerHook(api.Hooks.WORK_CONTEXT_CHANGE, () => controller.schedule(false)
 // v19.2.0's ANY_TASK_UPDATE excludes restored tasks. Its ACTION hook sends
 // the original action object, so only this specific restoration needs a read.
 api.registerHook(api.Hooks.ACTION, ({ action }) => {
-  if (action?.type === '[Task Shared] restoreTask') controller.schedule(false);
+  if (RESTORE_ACTIONS.has(action?.type)) controller.schedule(false);
   // ANY_TASK_UPDATE also leaves out project moves, bulk edits and tags or
-  // projects typed into a title, which all belong to this action group.
-  if (action?.type?.startsWith('[Task Shared]')) scheduleAutomation();
+  // projects typed into a title, which all belong to the Task Shared group.
+  if (action?.type?.startsWith('[Task Shared]') || OTHER_TASK_ACTIONS.has(action?.type)) scheduleAutomation();
 });
 api.onReady(() =>
   Promise.all([controller.refresh(), automation.refresh()]).catch(() => {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2
+
+- New subtasks are colored as soon as they are added, and deleting a tag updates its tasks at once.
+- Every settings button except Cancel saves your rules, and a failed save reopens the settings with your edits.
+- A color set by hand in 0.3.0 is no longer replaced when its task is restored.
+- Rule colors stay if the saved rules cannot be read.
+- Saving rules switches off the old priority setting, so an older version cannot bring it back.
+
 ## 0.5.1
 
 - The choice to color completed tasks moved from the settings to the confirmation of the bulk action, the only place it applies.

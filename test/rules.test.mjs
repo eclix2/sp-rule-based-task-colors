@@ -240,3 +240,52 @@ test('bulk rules color only matching unfinished tasks and can be undone', async 
   await f.automation.refresh();
   assert.deepEqual(['a', 'd'].map(f.color), [null, GREEN]);
 });
+
+test('a repeating task that the app backdates is still new', async () => {
+  const f = fixture();
+  await f.automation.refresh();
+  await f.save([contains('invoice')]);
+  await f.add({ id: 'repeat', title: 'Invoice', created: 1 });
+  assert.equal(f.color('repeat'), BLUE);
+});
+
+test('a task that is deleted and brought back keeps what it had', async () => {
+  const f = fixture({ tasks: [
+    { id: 'manual', title: 'Invoice', tagIds: [], created: 1 },
+    { id: 'plain', title: 'Invoice', tagIds: [], created: 1 },
+  ] });
+  f.shared.set('task/manual', JSON.stringify({ v: 1, color: GREEN }));
+  await f.automation.refresh();
+  await f.save([contains('invoice')]);
+  const gone = f.tasks.splice(0);
+  await f.automation.refresh();
+  f.tasks.push(...gone);
+  await f.automation.refresh();
+  assert.deepEqual([f.color('manual'), f.color('plain')], [GREEN, null]);
+  await f.edit('manual', { title: 'Invoice 2' });
+  assert.equal(f.color('manual'), BLUE);
+});
+
+test('rule colors stay while the saved rules are missing or unreadable', async () => {
+  const f = fixture();
+  await f.automation.refresh();
+  await f.save([contains('invoice')]);
+  await f.add({ id: 'a', title: 'Invoice' });
+  const saved = f.shared.get('rules/settings');
+  for (const broken of [null, 'broken', '{"v":2}']) {
+    if (broken === null) f.shared.delete('rules/settings'); else f.shared.set('rules/settings', broken);
+    await f.automation.refresh();
+    assert.equal(f.color('a'), BLUE);
+  }
+  f.shared.set('rules/settings', saved);
+  await f.automation.refresh();
+  assert.equal(f.color('a'), BLUE);
+});
+
+test('saving rules switches the old priority setting off', async () => {
+  const f = fixture();
+  f.shared.set('priority/settings', JSON.stringify({ enabled: true, palette: { 3: RED } }));
+  await f.save((await f.automation.loadRules()).rules);
+  assert.equal(JSON.parse(f.shared.get('priority/settings')).enabled, false);
+  assert.equal((await f.automation.loadRules()).rules.length, 3);
+});

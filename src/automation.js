@@ -20,6 +20,7 @@ export function createAutomation(api, controller) {
   let alive = true;
   let baseline;
   let lastConfig;
+  const removed = new Set();
   let queue = Promise.resolve();
   let cancel = false;
   let busy = false;
@@ -29,10 +30,14 @@ export function createAutomation(api, controller) {
     return result;
   };
   const loadRules = async () => {
-    const value = record(await api.loadSyncedData(RULES));
+    const raw = await api.loadSyncedData(RULES);
+    const value = record(raw);
     const rules = cleanRules(value.rules);
+    // Deleting every rule still saves an empty list. Without a readable list the
+    // rules may only be unavailable, so their colors must not be cleared.
+    const missing = !Array.isArray(value.rules);
     if (!(value.v >= 2)) rules.push(...oldPriorityRules(await api.loadSyncedData(OLD_PRIORITY)));
-    return { since: Number(value.since) || 0, rules };
+    return { since: Number(value.since) || 0, rules, missing };
   };
   // Records written by 0.3.0 for a priority have `auto` but no `source`. `sig` is
   // the task state the color was decided for, so a later change is noticed even
@@ -52,7 +57,7 @@ export function createAutomation(api, controller) {
   /** What to write for a task during automatic coloring; undefined means leave it. */
   function decide(task, saved, changed, isNew, cfg) {
     const target = resolve(task, cfg);
-    if (isRule(saved)) return target || NONE;
+    if (isRule(saved)) return target || (cfg.missing && !changed ? undefined : NONE);
     // Priority colors left by an older version stay until the task changes.
     if (saved.auto) return target || (changed ? NONE : undefined);
     return changed || isNew ? target : undefined;
@@ -71,13 +76,16 @@ export function createAutomation(api, controller) {
     for (const task of tasks) {
       if (!alive) break;
       const sig = signature(task);
+      const unseen = !!previous && !previous.has(task.id);
       const differs = !!previous && previous.get(task.id) !== sig;
       if (!lookAtAll && !differs) continue;
       const raw = await api.loadSyncedData(`task/${task.id}`);
       const saved = record(raw);
-      const changed = saved.sig ? saved.sig !== sig : differs;
-      // Covers tasks added while the plugin was not running.
-      const isNew = !raw && cfg.since > 0 && task.created > cfg.since;
+      // A task that returns (undo, archive, sync) with a color is not a change.
+      const changed = saved.sig ? saved.sig !== sig : differs && !unseen;
+      // The date covers tasks added while the plugin was not running. It cannot
+      // be the only test, because the app backdates repeating tasks.
+      const isNew = !raw && !removed.has(task.id) && (unseen || (cfg.since > 0 && task.created >= cfg.since));
       const target = decide(task, saved, changed, isNew, cfg);
       if (target) {
         const same = readColor(raw) === target.color && saved.auto === target.auto && isRule(saved) === target.auto;
@@ -91,7 +99,7 @@ export function createAutomation(api, controller) {
     }
     if (alive) lastConfig = config;
     const ids = new Set(tasks.map(task => task.id));
-    for (const id of baseline.keys()) if (!ids.has(id)) baseline.delete(id);
+    for (const id of baseline.keys()) if (!ids.has(id)) { baseline.delete(id); removed.add(id); }
   }
   /** Bulk coloring touches matching tasks only; undefined means nothing to do. */
   function bulkTarget(task, raw, cfg) {
@@ -156,6 +164,10 @@ export function createAutomation(api, controller) {
       // Existing tasks are colored only by the separate bulk action, so
       // "new" means created after the rules were last saved.
       await api.persistDataSynced(JSON.stringify({ v: 2, since: Date.now(), rules: cleanRules(rules) }), RULES);
+      // The old switch would bring its rules back if an older version saved
+      // rules, and an older version would keep rewriting priority colors.
+      const old = record(await api.loadSyncedData(OLD_PRIORITY));
+      if (old.enabled === true) await api.persistDataSynced(JSON.stringify({ ...old, enabled: false }), OLD_PRIORITY);
       await reconcile();
     }),
     manual: (id, color) => serial(async () => {

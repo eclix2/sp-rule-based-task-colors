@@ -40,13 +40,15 @@ Super Productivity 19.3.1 with the original Task Colors 0.3.0. All tasks shown a
 
 **Back up Super Productivity first**, with the export in its settings.
 
-1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.5.1.zip`. Its SHA-256 is in the matching `.sha256` file.
+1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.5.2.zip`. Its SHA-256 is in the matching `.sha256` file.
 2. In Super Productivity open **Settings → Plugins**, choose the ZIP and confirm installation. Enable **Rule-Based Task Colors**.
 3. Right-click a task or subtask, open **Plugin actions** and choose a preset, **Custom task color…**, or **Reset task color**.
 
 GitHub's automatic **Source code** downloads contain the project sources and are not installable plugins.
 
-To update, or to switch from the original Task Colors, install the new ZIP over it. It replaces the original, because both use the same plugin ID. The plugin ID and existing v=1 color records are preserved. No task titles, notes, tags or priorities are changed. Use the same version on both devices for consistent behavior.
+To update, or to switch from the original Task Colors, install the new ZIP over it. It replaces the original, because both use the same plugin ID. The plugin ID and existing v=1 color records are preserved. No task titles, notes, tags or priorities are changed.
+
+**Update every device that runs the plugin before you save rules again.** All versions share the same synced data. An older version does not know priority rules, and can remove their colors or overwrite your rule list.
 
 ## Color rules
 
@@ -62,20 +64,19 @@ How rules behave:
 - A color set or reset by hand is kept until the task's title, tags, project or priority change. A matching rule then replaces it. If nothing matches, your color stays.
 - When a task stops matching, its rule color is removed. Changing or deleting a rule updates the tasks colored by rules.
 - Subtasks are checked on their own title, tags, project and priority. They do not inherit the parent's tags.
-- Saving rules does not color older tasks that have no automatic color. Use **Apply color rules to existing tasks** for that: save first, reopen settings, then check the count and confirm.
+- Saving rules does not color older tasks that have no automatic color. Use **Apply color rules to existing tasks** for that.
 - If priority colors were switched on in an older version, they appear as three priority rules at the bottom of the list.
-- Tasks created while the plugin was not running are colored the next time it starts. Changes made to an uncolored older task during that time are not noticed.
+- Tasks created while the plugin was not running are colored the next time it starts, if they are newer than your last save of the rules. Changes made to an uncolored older task during that time are not noticed.
 - A task that arrives by sync normally brings its color from the device that created it. If that device does not run this plugin, the task is colored at the next task change or restart on a device that does.
 
 ## Color existing tasks
 
-1. Save your rules, then reopen the settings.
-2. Click **Apply color rules to existing tasks**.
-3. Check the number of changes and of replaced manual colors. Tick **Also color completed tasks** if you want those too, then click **Apply**.
+1. Open the settings and click **Apply color rules to existing tasks**. This also saves your rules, as does every button except **Cancel**.
+2. Check the number of changes and of replaced manual colors. Tick **Also color completed tasks** if you want those too, then click **Apply**.
 
-Tasks in all projects are included, except archived ones. Changes made after the preview are skipped. Cancel through the progress notification or reopen settings to stop the remaining queue; completed writes stay applied. The result reports applied, skipped and failed items.
+All projects and subtasks are included. Archived tasks are excluded. Changes made after the preview are skipped. Cancel through the progress notification or reopen settings to stop the remaining queue; completed writes stay applied. The result reports applied, skipped and failed items.
 
-**Restore colors before the last bulk operation** restores only assignments whose revision still matches that operation. Later assignments, even selecting the same color again, are skipped. A new nonempty bulk operation replaces the previous recovery point after a warning. An unchanged repeat preserves it. Restored automatic colors remain subject to your rules.
+**Restore colors before the last bulk operation** restores only assignments whose revision still matches that operation. Colors chosen later, even the same color again, are skipped. A task that was only renamed and kept its color is restored. A new nonempty bulk operation replaces the previous recovery point after a warning. An unchanged repeat preserves it. Restored automatic colors remain subject to your rules.
 
 ## Sync, storage and limits
 
@@ -94,7 +95,7 @@ npm ci
 npm run check
 ```
 
-This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.5.1.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
+This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.5.2.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
 
 ## Support and license
 

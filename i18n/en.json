@@ -23,7 +23,6 @@
   "priority2": "Medium priority",
   "priority3": "High priority",
   "bulkIncludeDone": "Also color completed tasks",
-  "saveFirst": "Save settings first, then reopen to apply them to existing tasks.",
   "saveSettings": "Save settings",
   "bulkUndo": "Restore colors before the last bulk operation",
   "bulkScope": "All projects and subtasks. Archived tasks are excluded.",
@@ -56,5 +55,6 @@
   "rulesIncomplete": "Rules without text, a tag, a project or a priority were not saved.",
   "rule_priority": "Has priority",
   "ruleChoosePriority": "Choose a priority",
-  "bulkUnfinished": "Unfinished tasks to color"
+  "bulkUnfinished": "Unfinished tasks to color",
+  "savesFirst": "Every button except Cancel saves your rules."
 }

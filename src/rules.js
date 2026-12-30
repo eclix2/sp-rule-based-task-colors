@@ -1,9 +1,10 @@
 import { normalizeColor } from './colors.js';
 
-export const RULE_TYPES = ['contains', 'starts', 'tag', 'project', 'priority'];
+export const RULE_TYPES = ['contains', 'starts', 'tag', 'project', 'priority', 'due'];
 const SPECIAL_TODAY = 'TODAY';
 
 export const PRIORITIES = ['3', '2', '1'];
+export const DUE_STATES = ['overdue', 'today'];
 
 // Rules without a value would match everything or nothing.
 export function cleanRules(list) {
@@ -12,7 +13,8 @@ export function cleanRules(list) {
     const value = typeof rule?.value === 'string' ? rule.value.trim() : '';
     const color = normalizeColor(rule?.color);
     return RULE_TYPES.includes(rule?.type) && value && color &&
-      (rule.type !== 'priority' || PRIORITIES.includes(value))
+      (rule.type !== 'priority' || PRIORITIES.includes(value)) &&
+      (rule.type !== 'due' || DUE_STATES.includes(value))
       ? [{ type: rule.type, value, color }]
       : [];
   });
@@ -20,7 +22,9 @@ export function cleanRules(list) {
 
 const text = (value) => String(value ?? '').trim().toLowerCase();
 
-function matches(rule, task) {
+/** `due` is the task's due state; without it, due date rules never match. */
+export function matches(rule, task, due) {
+  if (rule.type === 'due') return due === rule.value;
   if (rule.type === 'tag') return !!task.tagIds?.includes(rule.value);
   if (rule.type === 'project') return task.projectId === rule.value;
   if (rule.type === 'priority') return typeof task.priority === 'number' && String(task.priority) === rule.value;
@@ -30,7 +34,9 @@ function matches(rule, task) {
   return rule.type === 'starts' ? title.startsWith(wanted) : title.includes(wanted);
 }
 
-/** The first matching rule wins, so the order of the list is significant. */
+/** The color to save for a task. Due date rules are left to view.js.
+ * The first matching rule wins, so the order of the list is significant.
+ */
 export function ruleColor(rules, task) {
   return rules.find((rule) => matches(rule, task))?.color ?? null;
 }

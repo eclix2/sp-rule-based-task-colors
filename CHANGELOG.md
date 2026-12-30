@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0
+
+- Due date rules: overdue and due today.
+- A switch below the rules lets subtasks use their parent's color when no rule matches them.
+
 ## 0.6.3
 
 - Added a brown swatch.

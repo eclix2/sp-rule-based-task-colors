@@ -26,7 +26,7 @@ function fixture({ current, host = true } = {}) {
     }),
   };
   f.controller = {
-    colors: new Map(current ? [['a', current]] : []),
+    getColor: (id) => (id === 'a' ? current : undefined),
     setColor: async (id, color) => f.writes.push([id, color]),
   };
   f.menu = registerColorMenu(api, f.controller, doc, () => f.alive);

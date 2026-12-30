@@ -4,6 +4,7 @@ import { registerColorMenu } from './menu.js';
 import english from '../i18n/en.json';
 import { createAutomation } from './automation.js';
 import { registerSettings } from './settings-dialog.js';
+import { createView } from './view.js';
 
 const api = PluginAPI;
 const RESTORE_ACTIONS = new Set(['[Task Shared] restoreTask', '[Task Shared] restoreDeletedTask']);
@@ -31,28 +32,49 @@ const facade = {
   persistDataSynced: (value, key) => api.persistDataSynced(value, key),
   showSnack: (cfg) => api.showSnack(cfg),
   openDialog: (cfg) => api.openDialog(cfg),
+  getDayContext: api.getDayContext ? () => api.getDayContext() : undefined,
+  getAppState: () => api.getAppState(),
   translate,
 };
 const style = document.createElement('style');
 style.id = 'sp-task-color-plugin-styles';
 document.head.append(style);
-const controller = createController(facade, (colors) => {
-  if (alive) style.textContent = colorCss(colors, CSS.escape);
-});
+const controller = createController(facade, (colors, hand) => view.setColors(colors, hand));
 const automation = createAutomation(facade, controller);
+const view = createView(facade, automation.loadRules, (colors) => {
+  if (!alive) return;
+  const css = colorCss(colors, CSS.escape);
+  if (style.textContent !== css) style.textContent = css;
+});
+let viewTimer;
+const scheduleView = () => {
+  clearTimeout(viewTimer);
+  viewTimer = setTimeout(() => view.refresh().catch(() => {}), 80);
+};
+// A task becomes overdue without any event, also after the computer wakes up.
+let clock;
+const tick = () => {
+  if (view.needsClock) scheduleView();
+  clock = setTimeout(tick, 60000);
+};
+clock = setTimeout(tick, 60000);
 let automationTimer;
 const scheduleAutomation = () => {
+  scheduleView();
   clearTimeout(automationTimer);
   automationTimer = setTimeout(() => automation.refresh().catch(() => {
     if (alive) api.showSnack({ msg: translate('error'), type: 'ERROR' });
   }), 80);
 };
-registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive);
+registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
 const cleanup = () => {
   alive = false;
   controller.stop();
   automation.stop();
+  view.stop();
   clearTimeout(automationTimer);
+  clearTimeout(viewTimer);
+  clearTimeout(clock);
   style.remove();
   if (globalThis[lifecycleKey] === cleanup) delete globalThis[lifecycleKey];
 };
@@ -63,7 +85,7 @@ const menu = registerColorMenu(
     ...facade,
     registerTaskContextMenuEntry: (cfg) => api.registerTaskContextMenuEntry(cfg),
   },
-  { ...controller, setColor: (id, color) => automation.manual(id, color) },
+  { getColor: view.get, setColor: (id, color) => automation.manual(id, color) },
   document,
   () => alive,
 );
@@ -73,6 +95,8 @@ api.registerHook(api.Hooks.LANGUAGE_CHANGE, () => menu.refresh());
 api.registerHook(api.Hooks.PERSISTED_DATA_CHANGED, () => { controller.schedule(true); scheduleAutomation(); });
 api.registerHook(api.Hooks.ANY_TASK_UPDATE, () => { controller.schedule(false); scheduleAutomation(); });
 api.registerHook(api.Hooks.WORK_CONTEXT_CHANGE, () => controller.schedule(false));
+// Newer hosts only. They also report changes that arrive by sync.
+for (const hook of [api.Hooks.DATA_CHANGED, api.Hooks.DAY_CHANGE]) if (hook) api.registerHook(hook, scheduleView);
 // v19.2.0's ANY_TASK_UPDATE excludes restored tasks. Its ACTION hook sends
 // the original action object, so only this specific restoration needs a read.
 api.registerHook(api.Hooks.ACTION, ({ action }) => {
@@ -80,9 +104,10 @@ api.registerHook(api.Hooks.ACTION, ({ action }) => {
   // ANY_TASK_UPDATE also leaves out project moves, bulk edits and tags or
   // projects typed into a title, which all belong to the Task Shared group.
   if (action?.type?.startsWith('[Task Shared]') || OTHER_TASK_ACTIONS.has(action?.type)) scheduleAutomation();
+  if (action?.type?.startsWith('[Planner]')) scheduleView();
 });
 api.onReady(() =>
-  Promise.all([controller.refresh(), automation.refresh()]).catch(() => {
+  Promise.all([controller.refresh(), automation.refresh(), view.refresh()]).catch(() => {
     if (alive) api.showSnack({ msg: translate('error'), type: 'ERROR' });
   }),
 );

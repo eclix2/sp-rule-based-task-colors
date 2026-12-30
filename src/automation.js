@@ -37,15 +37,15 @@ export function createAutomation(api, controller) {
     // rules may only be unavailable, so their colors must not be cleared.
     const missing = !Array.isArray(value.rules);
     if (!(value.v >= 2)) rules.push(...oldPriorityRules(await api.loadSyncedData(OLD_PRIORITY)));
-    return { since: Number(value.since) || 0, rules, missing };
+    return { since: Number(value.since) || 0, rules, missing, inherit: value.inherit === true };
   };
   // Records written by 0.3.0 for a priority have `auto` but no `source`. `sig` is
   // the task state the color was decided for, so a later change is noticed even
   // after a restart.
-  async function write(task, { color, auto, source }, revision = crypto.randomUUID()) {
+  async function write(task, { color, auto, source, hand }, revision = crypto.randomUUID()) {
     if (!alive) return;
     const sig = signature(task);
-    await controller.setColor(task.id, color, { auto, revision, sig, ...(source === 'rule' ? { source } : {}) });
+    await controller.setColor(task.id, color, { auto, revision, sig, ...(source === 'rule' ? { source } : {}), ...(hand === undefined ? {} : { hand }) });
     baseline?.set(task.id, sig);
   }
   const isRule = saved => saved.auto === true && saved.source === 'rule';
@@ -93,7 +93,7 @@ export function createAutomation(api, controller) {
       } else if (saved.sig && changed) {
         // Nothing applies: keep the color, but remember this state so that
         // saving a new rule later does not recolor the task.
-        await write(task, { color: readColor(raw), auto: saved.auto === true }, saved.revision);
+        await write(task, { color: readColor(raw), auto: saved.auto === true, hand: false }, saved.revision);
       }
       baseline.set(task.id, sig);
     }
@@ -158,12 +158,12 @@ export function createAutomation(api, controller) {
   return {
     loadRules,
     refresh: () => serial(reconcile),
-    saveRules: rules => serial(async () => {
+    saveRules: (rules, inherit = false) => serial(async () => {
       // Establish the old-task baseline before the new rules apply.
       await reconcile();
       // Existing tasks are colored only by the separate bulk action, so
       // "new" means created after the rules were last saved.
-      await api.persistDataSynced(JSON.stringify({ v: 2, since: Date.now(), rules: cleanRules(rules) }), RULES);
+      await api.persistDataSynced(JSON.stringify({ v: 2, since: Date.now(), rules: cleanRules(rules), inherit }), RULES);
       // The old switch would bring its rules back if an older version saved
       // rules, and an older version would keep rewriting priority colors.
       const old = record(await api.loadSyncedData(OLD_PRIORITY));
@@ -174,7 +174,7 @@ export function createAutomation(api, controller) {
       const task = (await api.getTasks()).find(t => t.id === id);
       if (!task) throw new Error('TASK_NOT_FOUND');
       // Kept until the task's title, tags, project or priority change.
-      await write(task, { color, auto: false });
+      await write(task, { color, auto: false, hand: true });
     }),
     plan: includeDone => serial(() => plan(includeDone)),
     bulk,
@@ -190,7 +190,7 @@ export function createAutomation(api, controller) {
           const task = (await api.getTasks()).find(t => t.id === item.id);
           if (!task) { report.skipped++; continue; }
           const saved = record(item.before);
-          await write(task, { color: readColor(item.before), auto: saved.auto === true, source: saved.source });
+          await write(task, { color: readColor(item.before), auto: saved.auto === true, source: saved.source, hand: saved.hand });
           report.applied++;
         } catch { report.errors++; }
       }

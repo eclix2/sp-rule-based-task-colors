@@ -2,9 +2,9 @@
   "id": "sp-task-color-plugin",
   "name": "Rule-Based Task Colors",
   "manifestVersion": 1,
-  "version": "0.6.3",
+  "version": "0.7.0",
   "minSupVersion": "19.3.1",
-  "description": "Color tasks by hand, or automatically with rules for title, tag, project or priority.",
+  "description": "Color tasks by hand, or automatically with rules for title, tag, project, priority or due date.",
   "iFrame": false,
   "isSkipMenuEntry": true,
   "icon": "icon.svg",
@@ -13,7 +13,9 @@
     "anyTaskUpdate",
     "workContextChange",
     "action",
-    "languageChange"
+    "languageChange",
+    "dataChanged",
+    "dayChange"
   ],
   "permissions": [
     "getTasks",

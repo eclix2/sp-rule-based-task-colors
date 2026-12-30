@@ -35,7 +35,7 @@
   "bulkErrors": "Errors",
   "bulkCancelled": "Cancelled",
   "settingsTitle": "Rule-Based Task Colors settings",
-  "rulesExplanation": "New and changed tasks are colored automatically. If several rules match, the highest one wins. Capital letters are ignored. A color set by hand is kept until the task's title, tags, project or priority change.",
+  "rulesExplanation": "New and changed tasks are colored automatically. If several rules match, the highest one wins. Capital letters are ignored. A color set by hand is kept until the task's title, tags, project or priority change. Due date rules apply to all unfinished tasks at once.",
   "rule_contains": "Title contains",
   "rule_starts": "Title starts with",
   "rule_tag": "Has tag",
@@ -51,9 +51,14 @@
   "ruleDown": "Move rule down",
   "ruleDelete": "Delete rule",
   "rulesBulk": "Apply color rules to existing tasks",
-  "rulesIncomplete": "Rules without text, a tag, a project or a priority were not saved.",
+  "rulesIncomplete": "Rules without text, a tag, a project, a priority or a due date were not saved.",
   "rule_priority": "Has priority",
   "ruleChoosePriority": "Choose a priority",
   "bulkUnfinished": "Unfinished tasks to color",
-  "savesFirst": "Every button except Cancel saves your rules."
+  "savesFirst": "Every button except Cancel saves your rules.",
+  "rule_due": "Due date",
+  "ruleChooseDue": "Choose when",
+  "due_overdue": "Overdue",
+  "due_today": "Due today",
+  "inheritColor": "Subtasks use their parent's color when no rule matches them"
 }

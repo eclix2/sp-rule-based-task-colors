@@ -6,15 +6,15 @@ import { registerSettings } from '../src/settings-dialog.js';
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Mimics the host: it renders late, and closes after any footer button. */
-function fixture({ rules = [], render = true } = {}) {
+function fixture({ rules = [], inherit = false, render = true } = {}) {
   const doc = new JSDOM('<main></main>').window.document;
   const main = doc.querySelector('main');
   const f = { doc, saved: [], bulk: [], undone: 0, snacks: [], fail: false, dialog: undefined };
   const change = (id, manual) => ({ id, manual });
   const automation = {
     busy: false,
-    loadRules: async () => ({ rules }),
-    saveRules: async (list) => { if (f.fail) throw new Error('disk'); f.saved.push(list); },
+    loadRules: async () => ({ rules, inherit }),
+    saveRules: async (list, copyParent) => { if (f.fail) throw new Error('disk'); f.saved.push(list); f.inherit = copyParent; },
     plan: async (done) => ({ includeDone: done, changes: done ? [change('a', false), change('b', true)] : [change('a', false)] }),
     bulk: async (plan) => { f.bulk.push(plan.includeDone); return { applied: 1, skipped: 0, errors: 0 }; },
     undo: async () => { f.undone++; return { applied: 1, skipped: 0, errors: 0 }; },
@@ -49,19 +49,20 @@ test('rules are added, typed, reordered, deleted and saved in list order', async
   const f = fixture({ rules: [rule('contains', 'a "quoted" <b>text')] });
   await f.open();
   assert.equal(f.all('ruleText')[0].value, 'a "quoted" <b>text');
-  for (const [type, picker, value] of [['tag', 'ruleChooseTag', 't1'], ['project', 'ruleChooseProject', 'p1'], ['priority', 'ruleChoosePriority', '3']]) {
+  for (const [type, picker, value] of [['tag', 'ruleChooseTag', 't1'], ['project', 'ruleChooseProject', 'p1'], ['priority', 'ruleChoosePriority', '3'], ['due', 'ruleChooseDue', 'overdue']]) {
     f.all('ruleAdd')[0].click();
     f.set(f.all('ruleType').at(-1), type);
     f.set(f.all(picker)[0], value);
   }
   assert.deepEqual([...f.all('ruleChooseTag')[0].options].map((o) => o.textContent), ['ruleChooseTag', '<b>Tag</b>']);
   assert.equal(f.all('ruleChooseProject')[0].options.length, 2);
+  // contains, tag, project, priority, due
   f.all('ruleUp').at(-1).click();
   f.all('ruleDown')[0].click();
   f.all('ruleUp')[0].click();
-  f.all('ruleDelete').at(-1).click();
+  f.all('ruleDelete')[2].click();
   await f.press('saveSettings');
-  assert.deepEqual(f.saved[0].map((r) => [r.type, r.value]), [['tag', 't1'], ['contains', 'a "quoted" <b>text'], ['priority', '3']]);
+  assert.deepEqual(f.saved[0].map((r) => [r.type, r.value]), [['tag', 't1'], ['contains', 'a "quoted" <b>text'], ['due', 'overdue'], ['priority', '3']]);
 });
 
 test('switching between text types keeps the text; a deleted tag stays selected', async () => {
@@ -141,4 +142,27 @@ test('a rule color is chosen from swatches, and a color outside them is kept', a
   assert.equal(f.all('green').length, 0);
   await f.press('saveSettings');
   assert.deepEqual(f.saved[0].map((r) => r.color), ['#00d000', '#123456']);
+});
+
+test('the subtask toggle shows the saved state, is saved, and survives a failed save', async () => {
+  const f = fixture({ inherit: true });
+  const box = () => f.doc.querySelector('input[type="checkbox"]');
+  await f.open();
+  assert.equal(box().checked, true);
+  box().checked = false;
+  f.fail = true;
+  await f.press('saveSettings');
+  assert.equal(box().checked, false);
+  f.fail = false;
+  await f.press('saveSettings');
+  assert.equal(f.inherit, false);
+});
+
+test('a new rule starts with a color no other rule uses', async () => {
+  const f = fixture({ rules: [rule('contains', 'a', '#ff0000'), rule('contains', 'b', '#fbe600')] });
+  await f.open();
+  f.all('ruleAdd')[0].click();
+  f.all('ruleAdd')[0].click();
+  await f.press('saveSettings');
+  assert.deepEqual(f.saved[0].map((r) => r.color), ['#ff0000', '#fbe600', '#ff7a00', '#00d000']);
 });

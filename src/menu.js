@@ -24,7 +24,7 @@ export function registerColorMenu(api, controller, doc, isAlive) {
         if (!isAlive() || dialogOpen) return;
         dialogOpen = true;
         try {
-          await showColorDialog(api, controller.colors.get(taskId), (color) => apply(taskId, color), doc);
+          await showColorDialog(api, controller.getColor(taskId), (color) => apply(taskId, color), doc);
         } finally {
           dialogOpen = false;
         }

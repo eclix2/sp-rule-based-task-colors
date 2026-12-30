@@ -1,5 +1,5 @@
 import { PALETTE } from './colors.js';
-import { PRIORITIES, RULE_TYPES } from './rules.js';
+import { DUE_STATES, PRIORITIES, RULE_TYPES } from './rules.js';
 import { paintSwatch, swatchRow } from './swatches.js';
 
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
@@ -31,6 +31,7 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
     tag: { name: 'ruleChooseTag', items: tags },
     project: { name: 'ruleChooseProject', items: projects },
     priority: { name: 'ruleChoosePriority', items: PRIORITIES.map((id) => ({ id, title: t(`priority${id}`) })) },
+    due: { name: 'ruleChooseDue', items: DUE_STATES.map((id) => ({ id, title: t(`due_${id}`) })) },
   };
 
   function valueInput(type, value) {
@@ -118,7 +119,12 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
   }
 
   rules.forEach(addRow);
-  const add = button(t('ruleAdd'), t('ruleAdd'), () => addRow({ type: 'contains', value: '', color: PALETTE[rows.length % PALETTE.length][1] }));
+  // Suggest a color that no other rule uses yet.
+  const freshColor = () => {
+    const used = rows.map((row) => row.read().color);
+    return (PALETTE.find(([, hex]) => !used.includes(hex)) || PALETTE[rows.length % PALETTE.length])[1];
+  };
+  const add = button(t('ruleAdd'), t('ruleAdd'), () => addRow({ type: 'contains', value: '', color: freshColor() }));
   add.style.padding = '0 12px';
   container.replaceChildren(list, add);
   return () => rows.map((row) => row.read());

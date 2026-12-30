@@ -2,7 +2,7 @@ import { escapeHtml } from './colors.js';
 import { cleanRules } from './rules.js';
 import { mountRules } from './rules-dialog.js';
 
-export function registerSettings(api, automation, doc, isAlive) {
+export function registerSettings(api, automation, doc, isAlive, onSaved = () => {}) {
   let opened = false;
   const t = key => escapeHtml(api.translate(key));
   const report = result => api.showSnack({
@@ -26,7 +26,7 @@ export function registerSettings(api, automation, doc, isAlive) {
     report(await automation.bulk(plan));
   }
   /** Shows the settings once. Returns the chosen next step, or unsaved rules after a failed save. */
-  async function showSettings(rules) {
+  async function showSettings({ rules, inherit }) {
     const [tags, projects] = await Promise.all([api.getAllTags(), api.getAllProjects()]);
     if (!isAlive()) return {};
     const uid = `task-colors-${crypto.randomUUID()}`;
@@ -51,19 +51,21 @@ export function registerSettings(api, automation, doc, isAlive) {
     const save = next => async () => {
       // Without a rendered list there is nothing to save; never erase the rules.
       const edited = readRules?.();
+      const copyParent = doc.getElementById(`${uid}-inherit`)?.checked === true;
       try {
         if (!edited) throw new Error('NOT_READY');
-        await automation.saveRules(edited);
+        await automation.saveRules(edited, copyParent);
+        onSaved();
         outcome.next = next;
         if (cleanRules(edited).length < edited.length) api.showSnack({ msg: api.translate('rulesIncomplete'), type: 'WARNING' });
       } catch {
-        outcome.unsaved = edited;
+        if (edited) outcome.unsaved = { rules: edited, inherit: copyParent };
         if (isAlive()) api.showSnack({ msg: api.translate('error'), type: 'ERROR' });
       }
     };
     const dialog = api.openDialog({
       title: api.translate('settingsTitle'),
-      htmlContent: `<p>${t('rulesExplanation')}</p><div id="${uid}"></div><p>${t('savesFirst')}</p>`,
+      htmlContent: `<p>${t('rulesExplanation')}</p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><p>${t('savesFirst')}</p>`,
       buttons: [
         { label: api.translate('cancel') },
         { label: api.translate('bulkUndo'), onClick: save('undo') },
@@ -81,7 +83,7 @@ export function registerSettings(api, automation, doc, isAlive) {
     if (opened) return;
     opened = true;
     try {
-      let outcome = await showSettings((await automation.loadRules()).rules);
+      let outcome = await showSettings(await automation.loadRules());
       while (outcome.unsaved && isAlive()) outcome = await showSettings(outcome.unsaved);
       if (!isAlive()) return;
       if (outcome.next === 'bulk') await preview();

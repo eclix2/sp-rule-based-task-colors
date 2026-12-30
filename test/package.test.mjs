@@ -13,7 +13,7 @@ test('release identity, translations and original icon are complete and isolated
   assert.equal(pkg.dependencies, undefined);
   assert.deepEqual(manifest.i18n.languages, ['en']);
   assert.ok(manifest.hooks.includes('languageChange'));
-  assert.equal(english.customMenu, 'Custom task color…');
+  assert.equal(english.colorMenu, 'Task color…');
   assert.ok(english.saved.includes('app’s'));
   for (const value of Object.values(english)) {
     assert.equal(typeof value, 'string');

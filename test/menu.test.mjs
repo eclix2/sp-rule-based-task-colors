@@ -1,133 +1,103 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
 import { registerColorMenu } from '../src/menu.js';
 import { PALETTE } from '../src/colors.js';
 import english from '../i18n/en.json' with { type: 'json' };
 
-function fixture() {
-  const entries = [];
-  const writes = [];
-  const snacks = [];
-  const dialogs = [];
-  let alive = true;
-  let language = english;
+const tick = (ms = 40) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** `host: false` mimics an app whose dialog markup no longer matches. */
+function fixture({ current, host = true } = {}) {
+  const { document: doc, Event } = new JSDOM('<main></main>').window;
+  const main = doc.querySelector('main');
+  const f = { entries: new Map(), writes: [], snacks: [], opened: 0, isOpen: false, alive: true, language: {} };
   const api = {
-    translate: (key) => language[key] || english[key] || key,
-    registerTaskContextMenuEntry: (entry) => {
-      const index = entries.findIndex((previous) => previous.id === entry.id);
-      if (index < 0) entries.push(entry);
-      else entries[index] = entry;
-    },
-    showSnack: (snack) => snacks.push(snack),
-    openDialog: async (dialog) => {
-      dialogs.push(dialog);
-    },
+    translate: (key) => f.language[key] || english[key] || key,
+    registerTaskContextMenuEntry: (entry) => f.entries.set(entry.id, entry),
+    showSnack: (snack) => f.snacks.push(snack.type),
+    openDialog: (cfg) => new Promise((resolve) => {
+      f.opened++;
+      f.isOpen = true;
+      const tag = host ? 'plugin-dialog' : 'div';
+      main.innerHTML = `<${tag}>${cfg.htmlContent}<mat-dialog-actions><button>${cfg.buttons[0].label}</button></mat-dialog-actions></${tag}>`;
+      f.close = () => { main.innerHTML = ''; f.isOpen = false; resolve(); };
+      main.querySelector('mat-dialog-actions button').addEventListener('click', f.close);
+    }),
   };
-  const controller = {
-    colors: new Map([['original', '#123456']]),
-    setColor: async (id, color) => writes.push({ id, color }),
+  f.controller = {
+    colors: new Map(current ? [['a', current]] : []),
+    setColor: async (id, color) => f.writes.push([id, color]),
   };
-  const doc = { getElementById: () => ({ querySelector: () => ({ value: '#abcdef' }) }) };
-  const menu = registerColorMenu(api, controller, doc, () => alive);
-  return {
-    entries,
-    writes,
-    snacks,
-    dialogs,
-    controller,
-    setLanguage: (next) => {
-      language = next;
-      menu.refresh();
-    },
-    stop: () => {
-      alive = false;
-    },
-  };
+  f.menu = registerColorMenu(api, f.controller, doc, () => f.alive);
+  f.open = async (taskId = 'a') => { f.done = f.entries.get('task-color').onClick({ taskId }); await tick(); };
+  f.swatch = (name) => doc.querySelector(`button[aria-label="${name}"]`);
+  f.custom = (value) => { const input = doc.querySelector('input[type="color"]'); input.value = value; input.dispatchEvent(new Event('change')); };
+  f.pressed = () => [...doc.querySelectorAll('[aria-pressed="true"]')].map((b) => b.getAttribute('aria-label'));
+  return f;
 }
 
-test('eight presets and reset act on the clicked task immediately without a dialog', async () => {
+test('the task menu has one entry, for tasks and subtasks, which follows the language', () => {
   const f = fixture();
-  assert.equal(f.entries.length, 10);
-  assert.equal(new Set(f.entries.map((entry) => entry.id)).size, 10);
+  assert.deepEqual([...f.entries.values()].map((e) => [e.label, e.showFor]), [['Task color…', ['TASK', 'SUBTASK']]]);
+  f.language = { colorMenu: 'Aufgabenfarbe' };
+  f.menu.refresh();
+  assert.deepEqual([...f.entries.values()].map((e) => e.label), ['Aufgabenfarbe']);
+});
+
+test('every swatch, no color and a custom color apply to the clicked task and close the dialog', async () => {
+  const f = fixture();
   for (const [name, color] of PALETTE) {
-    const entry = f.entries.find((item) => item.id === `task-color-${name}`);
-    assert.equal(entry.label, `Task color: ${english[name]}`);
-    assert.deepEqual(entry.showFor, ['TASK', 'SUBTASK']);
-    await entry.onClick({ taskId: 'original' });
-    assert.deepEqual(f.writes.at(-1), { id: 'original', color });
+    await f.open();
+    f.swatch(english[name]).click();
+    await f.done;
+    assert.deepEqual(f.writes.at(-1), ['a', color]);
   }
-  await f.entries
-    .find((entry) => entry.id === 'task-color-reset')
-    .onClick({ taskId: 'child' });
-  assert.deepEqual(f.writes.at(-1), { id: 'child', color: null });
-  assert.equal(f.dialogs.length, 0);
+  await f.open('b');
+  f.swatch('No color').click();
+  await f.done;
+  assert.deepEqual(f.writes.at(-1), ['b', null]);
+  await f.open();
+  f.custom('#abcdef');
+  await f.done;
+  assert.deepEqual(f.writes.at(-1), ['a', '#abcdef']);
+  assert.equal(f.isOpen, false);
 });
 
-test('repeat last color is session-only, accepts custom colors and survives reset and translation refresh', async () => {
-  const f = fixture();
-  const entry = (id) => f.entries.find((item) => item.id === id);
-  assert.equal(entry('task-color-last'), undefined);
-  await entry('task-color-custom').onClick({ taskId: 'original' });
-  await f.dialogs[0].buttons[1].onClick();
-  assert.equal(entry('task-color-last').label, 'Repeat last color (#abcdef)');
-  await entry('task-color-reset').onClick({ taskId: 'original' });
-  f.setLanguage({ menuPrefix: 'Aufgabenfarbe', blue: 'Blau', lastColor: 'Letzte Farbe' });
-  assert.equal(f.entries.length, 11);
-  assert.equal(entry('task-color-blue').label, 'Aufgabenfarbe: Blau');
-  assert.equal(entry('task-color-last').label, 'Letzte Farbe (#abcdef)');
-  await entry('task-color-last').onClick({ taskId: 'child' });
-  assert.deepEqual(f.writes.at(-1), { id: 'child', color: '#abcdef' });
-  assert.equal(f.dialogs.length, 1);
-  f.setLanguage({});
-  assert.equal(entry('task-color-blue').label, 'Task color: Blue');
-  assert.equal(f.entries.length, 11);
-  assert.equal(
-    fixture().entries.find((item) => item.id === 'task-color-last'),
-    undefined,
-  );
+test('the current color is marked, also when it is not a preset; closing changes nothing', async () => {
+  for (const [current, name] of [['#34a853', 'Green'], ['#123456', 'Other color'], [undefined, 'No color']]) {
+    const f = fixture({ current });
+    await f.open();
+    assert.deepEqual(f.pressed(), [name]);
+    f.close();
+    await f.done;
+    assert.equal(f.writes.length, 0);
+  }
 });
 
-test('a failed color choice does not become the last color', async () => {
-  const f = fixture();
-  await f.entries[0].onClick({ taskId: 'original' });
-  f.controller.setColor = async () => {
-    throw new Error('failed write');
-  };
-  await f.entries[1].onClick({ taskId: 'original' });
-  assert.equal(
-    f.entries.find((item) => item.id === 'task-color-last').label,
-    'Repeat last color (#4285f4)',
-  );
+test('if the dialog cannot be closed for the user, the color is still set', async () => {
+  const f = fixture({ host: false });
+  await f.open();
+  f.swatch('Blue').click();
+  await tick();
+  assert.deepEqual(f.writes, [['a', '#4285f4']]);
+  assert.equal(f.isOpen, true);
 });
 
-test('only custom opens a dialog; cancel does not write and apply retains the original task', async () => {
+test('a second click does not open a second dialog; failures and unloading are safe', async () => {
   const f = fixture();
-  await f.entries
-    .find((entry) => entry.id === 'task-color-custom')
-    .onClick({ taskId: 'original' });
-  const dialog = f.dialogs[0];
-  assert.equal(dialog.buttons.length, 2);
-  assert.match(dialog.htmlContent, /value="#123456"/);
-  assert.doesNotMatch(dialog.htmlContent, /radio|fieldset/);
-  assert.equal(dialog.buttons[0].onClick, undefined);
-  assert.equal(f.writes.length, 0);
-  await dialog.buttons[1].onClick();
-  assert.deepEqual(f.writes, [{ id: 'original', color: '#abcdef' }]);
-});
-
-test('write failures surface an error; unloaded entries and open custom callbacks cannot write', async () => {
-  const f = fixture();
-  f.controller.setColor = async () => {
-    throw new Error('test failure');
-  };
-  await f.entries[0].onClick({ taskId: 'original' });
-  assert.equal(f.snacks.at(-1).type, 'ERROR');
-  await f.entries
-    .find((entry) => entry.id === 'task-color-custom')
-    .onClick({ taskId: 'original' });
-  f.stop();
-  await f.dialogs[0].buttons[1].onClick();
-  await f.entries[0].onClick({ taskId: 'child' });
-  assert.equal(f.writes.length, 0);
-  assert.equal(f.snacks.length, 1);
+  await f.open();
+  f.entries.get('task-color').onClick({ taskId: 'b' });
+  assert.equal(f.opened, 1);
+  f.controller.setColor = async () => { throw new Error('disk'); };
+  f.swatch('Blue').click();
+  await f.done;
+  assert.deepEqual(f.snacks, ['ERROR']);
+  await f.open();
+  f.alive = false;
+  f.swatch('Blue').click();
+  await f.done;
+  await f.open();
+  assert.equal(f.opened, 2);
+  assert.deepEqual([f.writes.length, f.snacks.length], [0, 1]);
 });

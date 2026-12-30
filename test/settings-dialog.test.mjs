@@ -127,3 +127,18 @@ test('bulk saves first; completed tasks only when ticked; undo asks first', asyn
   await f.press('bulkApply');
   assert.equal(f.undone, 1);
 });
+
+test('a rule color is chosen from swatches, and a color outside them is kept', async () => {
+  const f = fixture({ rules: [rule('contains', 'a', '#123456'), rule('contains', 'b', '#123456')] });
+  await f.open();
+  assert.equal(f.doc.querySelector('input[type="color"]'), null);
+  f.all('ruleColor')[0].click();
+  assert.equal(f.all('otherColor').length, 1);
+  f.all('green')[0].click();
+  assert.equal(f.all('green').length, 0);
+  f.all('ruleColor')[1].click();
+  f.all('ruleColor')[1].click();
+  assert.equal(f.all('green').length, 0);
+  await f.press('saveSettings');
+  assert.deepEqual(f.saved[0].map((r) => r.color), ['#34a853', '#123456']);
+});

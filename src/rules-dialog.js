@@ -1,7 +1,7 @@
 import { PALETTE } from './colors.js';
 import { PRIORITIES, RULE_TYPES } from './rules.js';
+import { paintSwatch, swatchRow } from './swatches.js';
 
-const COLOR_STYLE = 'width:3rem;height:2.25rem;padding:2px;border:1px solid currentColor;vertical-align:middle';
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
 
 /**
@@ -59,9 +59,33 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
     );
     type.value = rule.type;
     let value = valueInput(rule.type, rule.value);
-    const color = label(el('input', { type: 'color', value: rule.color }), t('ruleColor'));
-    color.style.cssText = COLOR_STYLE;
-    const row = { read: () => ({ type: type.value, value: value.value, color: color.value }) };
+    let chosen = rule.color;
+    // The rule shows its color; clicking it opens the swatches below.
+    let swatches;
+    const closeSwatches = () => {
+      swatches?.remove();
+      swatches = undefined;
+      color.setAttribute('aria-expanded', 'false');
+    };
+    const color = button('', t('ruleColor'), () => {
+      if (swatches) { closeSwatches(); return; }
+      swatches = swatchRow(doc, {
+        current: chosen,
+        t,
+        onPick: (next) => {
+          chosen = next;
+          paintSwatch(color, chosen);
+          closeSwatches();
+          color.focus();
+        },
+      });
+      swatches.style.flexBasis = '100%';
+      row.node.append(swatches);
+      color.setAttribute('aria-expanded', 'true');
+    });
+    color.setAttribute('aria-expanded', 'false');
+    paintSwatch(color, chosen);
+    const row = { read: () => ({ type: type.value, value: value.value, color: chosen }) };
     const move = (offset) => {
       const from = rows.indexOf(row);
       const to = from + offset;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- Rules use the eight color swatches instead of a color spectrum. A rule with another color keeps it.
+- The task menu has one entry, "Task color…", which opens the swatches, a custom color and "no color". It replaces the separate entries for each color, reset and repeat last color.
+
 ## 0.5.2
 
 - New subtasks are colored as soon as they are added, and deleting a tag updates its tasks at once.

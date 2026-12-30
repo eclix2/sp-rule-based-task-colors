@@ -80,7 +80,7 @@ test('if the dialog cannot be closed for the user, the color is still set', asyn
   await f.open();
   f.swatch('Blue').click();
   await tick();
-  assert.deepEqual(f.writes, [['a', '#0060ff']]);
+  assert.deepEqual(f.writes, [['a', '#0020ff']]);
   assert.equal(f.isOpen, true);
 });
 

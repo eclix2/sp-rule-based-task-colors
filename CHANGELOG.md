@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- The choice to color completed tasks moved from the settings to the confirmation of the bulk action, the only place it applies.
+
 ## 0.5.0
 
 - Renamed to Rule-Based Task Colors. The plugin ID is unchanged, so it installs over earlier versions.

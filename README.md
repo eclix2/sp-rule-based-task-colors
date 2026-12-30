@@ -40,7 +40,7 @@ Super Productivity 19.3.1 with the original Task Colors 0.3.0. All tasks shown a
 
 **Back up Super Productivity first**, with the export in its settings.
 
-1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.5.0.zip`. Its SHA-256 is in the matching `.sha256` file.
+1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.5.1.zip`. Its SHA-256 is in the matching `.sha256` file.
 2. In Super Productivity open **Settings → Plugins**, choose the ZIP and confirm installation. Enable **Rule-Based Task Colors**.
 3. Right-click a task or subtask, open **Plugin actions** and choose a preset, **Custom task color…**, or **Reset task color**.
 
@@ -70,8 +70,8 @@ How rules behave:
 ## Color existing tasks
 
 1. Save your rules, then reopen the settings.
-2. Tick **Include completed tasks** if you want those too, and click **Apply color rules to existing tasks**.
-3. Check the number of changes and of replaced manual colors, then click **Apply**.
+2. Click **Apply color rules to existing tasks**.
+3. Check the number of changes and of replaced manual colors. Tick **Also color completed tasks** if you want those too, then click **Apply**.
 
 Tasks in all projects are included, except archived ones. Changes made after the preview are skipped. Cancel through the progress notification or reopen settings to stop the remaining queue; completed writes stay applied. The result reports applied, skipped and failed items.
 
@@ -94,7 +94,7 @@ npm ci
 npm run check
 ```
 
-This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.5.0.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
+This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.5.1.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
 
 ## Support and license
 

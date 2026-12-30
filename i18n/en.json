@@ -22,13 +22,12 @@
   "priority1": "Low priority",
   "priority2": "Medium priority",
   "priority3": "High priority",
-  "bulkIncludeDone": "Include completed tasks",
+  "bulkIncludeDone": "Also color completed tasks",
   "saveFirst": "Save settings first, then reopen to apply them to existing tasks.",
   "saveSettings": "Save settings",
   "bulkUndo": "Restore colors before the last bulk operation",
   "bulkScope": "All projects and subtasks. Archived tasks are excluded.",
-  "bulkChanges": "Changes",
-  "bulkManual": "Manual colors replaced",
+  "bulkManual": "colors set by hand that will be replaced",
   "bulkBackupWarning": "This replaces the previous bulk recovery point. Changed tasks are skipped if their state no longer matches the preview.",
   "bulkUndoWarning": "Restore only assignments unchanged since the last bulk operation. Later changes are skipped.",
   "bulkApply": "Apply",
@@ -37,8 +36,6 @@
   "bulkSkipped": "Skipped",
   "bulkErrors": "Errors",
   "bulkCancelled": "Cancelled",
-  "bulkYes": "Yes",
-  "bulkNo": "No",
   "settingsTitle": "Rule-Based Task Colors settings",
   "rulesExplanation": "New and changed tasks are colored automatically. If several rules match, the highest one wins. Capital letters are ignored. A color set by hand is kept until the task's title, tags, project or priority change.",
   "rule_contains": "Title contains",
@@ -58,5 +55,6 @@
   "rulesBulk": "Apply color rules to existing tasks",
   "rulesIncomplete": "Rules without text, a tag, a project or a priority were not saved.",
   "rule_priority": "Has priority",
-  "ruleChoosePriority": "Choose a priority"
+  "ruleChoosePriority": "Choose a priority",
+  "bulkUnfinished": "Unfinished tasks to color"
 }

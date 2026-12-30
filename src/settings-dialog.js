@@ -9,16 +9,19 @@ export function registerSettings(api, automation, doc, isAlive) {
     msg: `${api.translate('bulkResult')}: ${result.applied}; ${api.translate('bulkSkipped')}: ${result.skipped}; ${api.translate('bulkErrors')}: ${result.errors}${result.cancelled ? `; ${api.translate('bulkCancelled')}` : ''}`,
     type: result.errors ? 'WARNING' : 'SUCCESS',
   });
-  async function preview(includeDone) {
-    const plan = await automation.plan(includeDone);
+  async function preview() {
+    const unfinished = await automation.plan(false);
+    const all = await automation.plan(true);
     if (!isAlive()) return;
-    let confirmed = false;
+    const uid = `task-colors-${crypto.randomUUID()}`;
+    const manual = plan => plan.changes.filter(c => c.manual).length;
+    let plan;
     await api.openDialog({
       title: api.translate('rulesBulk'),
-      htmlContent: `<p>${t('bulkScope')}</p><p>${t('bulkIncludeDone')}: ${includeDone ? t('bulkYes') : t('bulkNo')}</p><p>${t('bulkChanges')}: ${plan.changes.length}; ${t('bulkManual')}: ${plan.changes.filter(c => c.manual).length}</p><p>${t('bulkBackupWarning')}</p>`,
-      buttons: [{ label: api.translate('cancel') }, { label: api.translate('bulkApply'), raised: true, onClick: () => { confirmed = true; } }],
+      htmlContent: `<p>${t('bulkScope')}</p><p>${t('bulkUnfinished')}: ${unfinished.changes.length} (${t('bulkManual')}: ${manual(unfinished)})</p><p><label><input id="${uid}" type="checkbox"> ${t('bulkIncludeDone')}: ${all.changes.length - unfinished.changes.length} (${t('bulkManual')}: ${manual(all) - manual(unfinished)})</label></p><p>${t('bulkBackupWarning')}</p>`,
+      buttons: [{ label: api.translate('cancel') }, { label: api.translate('bulkApply'), raised: true, onClick: () => { plan = doc.getElementById(uid)?.checked ? all : unfinished; } }],
     });
-    if (!confirmed || !isAlive()) return;
+    if (!plan || !isAlive()) return;
     api.showSnack({ msg: api.translate('bulkWorking'), type: 'INFO', action: { label: api.translate('cancel'), onClick: () => automation.cancel() } });
     report(await automation.bulk(plan));
   }
@@ -49,14 +52,13 @@ export function registerSettings(api, automation, doc, isAlive) {
         } else if (attempt < 100) setTimeout(() => mount(attempt + 1), 20);
       };
       const root = () => doc.getElementById(uid);
-      const checked = id => root()?.querySelector(`#${id}`)?.checked === true;
       const dialog = api.openDialog({
         title: api.translate('settingsTitle'),
-        htmlContent: `<div id="${uid}"><p>${t('rulesExplanation')}</p><div id="rules-list"></div><p><label><input id="include-done" type="checkbox"> ${t('bulkIncludeDone')}</label></p><p>${t('saveFirst')}</p></div>`,
+        htmlContent: `<div id="${uid}"><p>${t('rulesExplanation')}</p><div id="rules-list"></div><p>${t('saveFirst')}</p></div>`,
         buttons: [
           { label: api.translate('cancel') },
           { label: api.translate('bulkUndo'), onClick: () => { next = 'undo'; } },
-          { label: api.translate('rulesBulk'), onClick: () => { next = checked('include-done'); } },
+          { label: api.translate('rulesBulk'), onClick: () => { next = 'bulk'; } },
           { label: api.translate('saveSettings'), raised: true, onClick: async () => {
             try {
               // Without a rendered list there is nothing to save; never erase the rules.
@@ -73,7 +75,7 @@ export function registerSettings(api, automation, doc, isAlive) {
       mount();
       try { await dialog; } finally { closed = true; }
       if (!isAlive()) return;
-      if (typeof next === 'boolean') await preview(next);
+      if (next === 'bulk') await preview();
       if (next === 'undo') {
         let confirmed = false;
         await api.openDialog({ title: api.translate('bulkUndo'), htmlContent: `<p>${t('bulkUndoWarning')}</p>`, buttons: [{ label: api.translate('cancel') }, { label: api.translate('bulkApply'), onClick: () => { confirmed = true; } }] });

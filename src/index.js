@@ -47,6 +47,7 @@ const view = createView(facade, automation.loadRules, (colors) => {
   if (style.textContent !== css) style.textContent = css;
 });
 let viewTimer;
+let dataTimer;
 const scheduleView = () => {
   clearTimeout(viewTimer);
   viewTimer = setTimeout(() => view.refresh().catch(() => {}), 80);
@@ -74,6 +75,7 @@ const cleanup = () => {
   view.stop();
   clearTimeout(automationTimer);
   clearTimeout(viewTimer);
+  clearTimeout(dataTimer);
   clearTimeout(clock);
   style.remove();
   if (globalThis[lifecycleKey] === cleanup) delete globalThis[lifecycleKey];
@@ -96,7 +98,18 @@ api.registerHook(api.Hooks.PERSISTED_DATA_CHANGED, () => { controller.schedule(t
 api.registerHook(api.Hooks.ANY_TASK_UPDATE, () => { controller.schedule(false); scheduleAutomation(); });
 api.registerHook(api.Hooks.WORK_CONTEXT_CHANGE, () => controller.schedule(false));
 // Newer hosts only. They also report changes that arrive by sync.
-for (const hook of [api.Hooks.DATA_CHANGED, api.Hooks.DAY_CHANGE]) if (hook) api.registerHook(hook, scheduleView);
+// DATA_CHANGED fires every second while a task is tracked, so it is slowed down.
+// Neither may write: every device gets them for the same change.
+if (api.Hooks.DAY_CHANGE) api.registerHook(api.Hooks.DAY_CHANGE, scheduleView);
+if (api.Hooks.DATA_CHANGED) {
+  api.registerHook(api.Hooks.DATA_CHANGED, () => {
+    dataTimer ??= setTimeout(() => {
+      dataTimer = undefined;
+      controller.schedule(false);
+      if (view.needsClock) scheduleView();
+    }, 5000);
+  });
+}
 // v19.2.0's ANY_TASK_UPDATE excludes restored tasks. Its ACTION hook sends
 // the original action object, so only this specific restoration needs a read.
 api.registerHook(api.Hooks.ACTION, ({ action }) => {

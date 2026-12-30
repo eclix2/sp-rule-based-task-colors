@@ -76,8 +76,70 @@ test('the app events that can change a match trigger a rule check, and others do
   for (const type of ['[Task] Add SubTask', '[Tag] Delete Tag', '[Tag] Delete multiple Tags', '[Task Shared] moveToOtherProject', '[Task Shared] applyShortSyntax']) {
     assert.equal(await count(() => hooks.action({ action: { type } })), 2, type);
   }
-  // These only refresh what is shown; the app asks plugins not to write then.
-  assert.equal(await count(() => hooks.changed()), 1);
+  // This only refreshes what is shown.
   assert.equal(await count(() => hooks.action({ action: { type: '[Planner] Plan Task for Day' } })), 1);
   assert.equal(await count(() => hooks.action({ action: { type: '[TimeTracking] Add time spent' } })), 0);
+});
+
+test('due colors wait for the saved colors, follow the clock and synced changes, and stop on unload', async (t) => {
+  const code = buildSync({
+    entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))], bundle: true, format: 'iife', write: false,
+  }).outputFiles[0].text;
+  const hooks = {};
+  const style = { remove() {} };
+  const painted = [];
+  Object.defineProperty(style, 'textContent', { get: () => painted.at(-1) ?? '', set: (css) => painted.push(css) });
+  const day = { todayStr: '2026-12-30', startOfNextDayDiffMs: 0 };
+  const tasks = [
+    { id: 'hand', title: 'x', dueDay: '2026-12-01' },
+    { id: 'later', title: 'x', dueDay: '2026-12-30' },
+  ];
+  const data = {
+    'rules/settings': JSON.stringify({ v: 2, since: 1, rules: [{ type: 'due', value: 'overdue', color: '#ff0000' }] }),
+    'task/hand': JSON.stringify({ v: 1, color: '#00ff00', auto: false, hand: true }),
+  };
+  const writes = [];
+  let ready;
+  const context = vm.createContext({
+    PluginAPI: {
+      translate: (key) => key,
+      Hooks: { ACTION: 'action', DATA_CHANGED: 'changed', DAY_CHANGE: 'day' },
+      onUnload: () => {}, onReady: (fn) => { ready = fn; }, registerTaskContextMenuEntry: () => {}, registerConfigHandler: () => {},
+      registerHook: (name, fn) => { hooks[name] = fn; },
+      getTasks: async () => structuredClone(tasks),
+      getDayContext: async () => ({ ...day }),
+      // Saved colors arrive last, as with a long task list.
+      loadSyncedData: async (key) => {
+        if (key.startsWith('task/')) await new Promise((resolve) => setTimeout(resolve, 20));
+        return data[key] ?? null;
+      },
+      persistDataSynced: async (raw, key) => writes.push(key),
+    },
+    document: { createElement: () => style, head: { append() {} } },
+    CSS: { escape: (value) => value },
+    // A hundred times faster than the real clock.
+    setTimeout: (fn, ms) => setTimeout(fn, ms / 100), clearTimeout,
+  });
+  vm.runInContext(code, context);
+  const unload = () => vm.runInContext("globalThis[Symbol.for('sp-task-color-plugin.lifecycle')]?.()", context);
+  t.after(unload);
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const shows = (id, color) => (painted.at(-1) || '').split('\n').some((line) => line.includes(`"${id}"`) && line.includes(color));
+  await ready();
+  assert.equal(painted.some((css) => css.includes('#ff0000')), false);
+  assert.ok(shows('hand', '#00ff00'));
+  assert.equal(shows('later', '#ff0000'), false);
+  day.todayStr = '2026-12-31';
+  await wait(700);
+  assert.ok(shows('later', '#ff0000'));
+  tasks.push({ id: 'synced', title: 'x', dueDay: '2026-12-01' });
+  hooks.changed();
+  await wait(130);
+  assert.ok(shows('synced', '#ff0000'));
+  assert.deepEqual(writes, []);
+  unload();
+  const count = painted.length;
+  tasks.pop();
+  await wait(700);
+  assert.equal(painted.length, count);
 });

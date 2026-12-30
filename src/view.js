@@ -38,17 +38,18 @@ export function dueState(task, day) {
 export function shownColors({ tasks, colors, hand, rules, inherit, day }) {
   const shown = new Map(colors);
   const byId = new Map(tasks.map((task) => [task.id, task]));
+  // `matched` covers rules that are not applied to an older task yet.
   const own = (task) => {
     const saved = colors.get(task.id);
     if (hand.has(task.id)) return { color: saved, final: true };
     const due = dueState(task, day);
     const first = rules.find((rule) => matches(rule, task, due));
     if (first?.type === 'due') return { color: first.color };
-    return { color: saved || rules.find((rule) => rule.type === 'due' && matches(rule, task, due))?.color };
+    return { color: saved || rules.find((rule) => rule.type === 'due' && matches(rule, task, due))?.color, matched: !!first };
   };
   for (const task of tasks) {
-    let { color, final } = own(task);
-    const parent = inherit && !color && !final ? byId.get(task.parentId) : undefined;
+    let { color, final, matched } = own(task);
+    const parent = inherit && !color && !final && !matched ? byId.get(task.parentId) : undefined;
     if (parent) color = own(parent).color;
     if (color) shown.set(task.id, color);
     else shown.delete(task.id);
@@ -61,7 +62,10 @@ export function createView(api, loadRules, paint) {
   let state = { tasks: [], colors: new Map(), hand: new Set(), rules: [], inherit: false, day: undefined };
   let shown = new Map();
   let latest = 0;
+  let ready = false;
   const draw = () => {
+    // Without the saved colors, a hand-set color could briefly show as overdue.
+    if (!ready) return;
     shown = shownColors(state);
     paint(shown);
   };
@@ -70,6 +74,7 @@ export function createView(api, loadRules, paint) {
     /** True when colors can change without any event from the app. */
     get needsClock() { return state.inherit || state.rules.some((rule) => rule.type === 'due'); },
     setColors(colors, hand) {
+      ready = true;
       state = { ...state, colors, hand };
       draw();
     },

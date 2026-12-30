@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- Due date rules now also replace an old hand-set color from 0.3.0 once its task changes.
+- A subtask that matches a rule never copies its parent's color.
+- Hand-set colors no longer flash another color at start-up, and the plugin does less work while a task is tracked.
+
 ## 0.7.0
 
 - Due date rules: overdue and due today.

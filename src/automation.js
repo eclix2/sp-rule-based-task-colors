@@ -90,9 +90,10 @@ export function createAutomation(api, controller) {
       if (target) {
         const same = readColor(raw) === target.color && saved.auto === target.auto && isRule(saved) === target.auto;
         if (!same || (saved.sig && changed)) await write(task, target, same ? saved.revision : undefined);
-      } else if (saved.sig && changed) {
+      } else if (raw && changed) {
         // Nothing applies: keep the color, but remember this state so that
-        // saving a new rule later does not recolor the task.
+        // saving a new rule later does not recolor the task, and that a color
+        // set by hand no longer outranks due dates.
         await write(task, { color: readColor(raw), auto: saved.auto === true, hand: false }, saved.revision);
       }
       baseline.set(task.id, sig);

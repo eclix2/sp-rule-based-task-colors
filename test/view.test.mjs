@@ -58,6 +58,9 @@ test('subtasks copy the color their parent shows only when switched on and nothi
   const options = { colors: { ruled: BLUE }, hand: ['reset'], rules: [overdue] };
   assert.deepEqual(show(tasks, { ...options, inherit: true }), { ruled: BLUE, p: RED, plain: RED });
   assert.deepEqual(show(tasks, options), { ruled: BLUE, p: RED });
+  // A rule matches this older subtask, but was not applied to it yet.
+  tasks[1].title = 'Invoice';
+  assert.deepEqual(show(tasks, { ...options, rules: [overdue, invoice], inherit: true }), { ruled: BLUE, p: RED });
 });
 
 test('end to end: due and copied colors are shown but not saved, and hand-set colors hold', async (t) => {
@@ -97,4 +100,51 @@ test('end to end: due and copied colors are shown but not saved, and hand-set co
   tasks[0].isDone = true;
   await view.refresh();
   assert.deepEqual(painted, { p: GREEN });
+});
+
+test('an old hand-set color holds until the task changes; then due dates apply, and undo keeps the hand flag', async (t) => {
+  const shared = new Map([['task/a', JSON.stringify({ v: 1, color: GREEN })], ['task/b', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })]]);
+  const tasks = ['a', 'b'].map((id) => ({ id, title: 'x', created: 1, tagIds: [], dueDay: '2000-01-01' }));
+  const api = {
+    getTasks: async () => structuredClone(tasks),
+    loadSyncedData: async (key) => shared.get(key) ?? null,
+    persistDataSynced: async (raw, key) => { shared.set(key, raw); },
+    showSnack() {}, translate: (key) => key,
+  };
+  let painted;
+  const controller = createController(api, (colors, hand) => view.setColors(colors, hand));
+  const automation = createAutomation(api, controller);
+  const view = createView(api, automation.loadRules, (colors) => { painted = Object.fromEntries(colors); });
+  t.after(() => controller.stop());
+  const refresh = () => Promise.all([controller.refresh(), automation.refresh(), view.refresh()]);
+  await refresh();
+  await automation.saveRules([overdue]);
+  await refresh();
+  assert.deepEqual(painted, { a: GREEN, b: GREEN });
+  tasks[0].title = 'y';
+  await refresh();
+  assert.deepEqual(painted, { a: RED, b: GREEN });
+  await automation.saveRules([{ type: 'contains', value: 'x', color: BLUE }, overdue]);
+  await view.refresh();
+  await automation.bulk(await automation.plan());
+  assert.equal(painted.b, BLUE);
+  await automation.undo();
+  assert.equal(JSON.parse(shared.get('task/b')).hand, true);
+  assert.equal(painted.b, GREEN);
+});
+
+test('a slow refresh cannot overwrite a newer one', async () => {
+  let slow = true;
+  const old = [{ id: 'a', title: 'x', dueDay: '2000-01-01' }];
+  const api = { getTasks: async () => {
+    if (!slow) return [];
+    slow = false;
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return old;
+  } };
+  let painted;
+  const view = createView(api, async () => ({ rules: [overdue], inherit: false }), (colors) => { painted = [...colors]; });
+  view.setColors(new Map(), new Set());
+  await Promise.all([view.refresh(), view.refresh()]);
+  assert.deepEqual(painted, []);
 });

@@ -70,6 +70,8 @@
   "when_thisMonth": "This month",
   "when_next30Days": "Next 30 days",
   "inheritColor": "Subtasks use their parent's color when no rule matches them",
-  "strength": "Color strength (lower is more transparent)",
-  "saturation": "Color saturation (lower is greyer)"
+  "strength": "Color opacity",
+  "saturation": "Color saturation",
+  "sidebarSwitch": "Show in sidebar (restart to remove)",
+  "sidebarLink": "Task color rules"
 }

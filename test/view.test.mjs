@@ -131,7 +131,7 @@ test('end to end: due and copied colors are shown but not saved, and hand-set co
   t.after(() => controller.stop());
   await Promise.all([controller.refresh(), automation.refresh(), view.refresh()]);
   assert.equal(view.needsClock, false);
-  await automation.saveRules([overdue], true);
+  await automation.saveRules([overdue], { inherit: true });
   await view.refresh();
   assert.equal(view.needsClock, true);
   assert.deepEqual(painted, { p: RED, s: RED });

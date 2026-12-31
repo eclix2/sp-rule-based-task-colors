@@ -44,7 +44,7 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
     return () => Object.fromEntries(sliders.map(([name, slider]) => [name, Number(slider.value)]));
   }
   /** Shows the settings once. Returns the chosen next step, or unsaved rules after a failed save. */
-  async function showSettings({ rules, inherit, look }) {
+  async function showSettings({ rules, inherit, look, sidebar }) {
     const [tags, projects] = await Promise.all([api.getAllTags(), api.getAllProjects()]);
     if (!isAlive()) return {};
     const uid = `task-colors-${crypto.randomUUID()}`;
@@ -63,6 +63,7 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
           projects: projects.filter(project => !project.isArchived),
           t: api.translate,
         });
+        container.style.marginBottom = '32px';
         readLook = mountSliders(doc.getElementById(`${uid}-look`), look);
       } else if (attempt < 100) setTimeout(() => mount(attempt + 1), 20);
     };
@@ -71,21 +72,22 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
     const save = next => async () => {
       // Without a rendered list there is nothing to save; never erase the rules.
       const edited = readRules?.();
-      const copyParent = doc.getElementById(`${uid}-inherit`)?.checked === true;
+      const checked = (name) => doc.getElementById(`${uid}-${name}`)?.checked === true;
+      const options = edited && { inherit: checked('inherit'), sidebar: checked('sidebar'), look: readLook() };
       try {
         if (!edited) throw new Error('NOT_READY');
-        await automation.saveRules(edited, copyParent, readLook());
+        await automation.saveRules(edited, options);
         onSaved();
         outcome.next = next;
         if (cleanRules(edited).length < edited.length) api.showSnack({ msg: api.translate('rulesIncomplete'), type: 'WARNING' });
       } catch {
-        if (edited) outcome.unsaved = { rules: edited, inherit: copyParent, look: readLook() };
+        if (edited) outcome.unsaved = { rules: edited, ...options };
         if (isAlive()) api.showSnack({ msg: api.translate('error'), type: 'ERROR' });
       }
     };
     const dialog = api.openDialog({
       title: api.translate('settingsTitle'),
-      htmlContent: `<p>${t('rulesExplanation')}</p><p><strong>${t('rulesOrderTitle')}</strong> ${t('rulesOrder')}</p><p><strong>${t('rulesCase')}</strong></p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><div id="${uid}-look"></div>`,
+      htmlContent: `<p>${t('rulesExplanation')}</p><p><strong>${t('rulesOrderTitle')}</strong> ${t('rulesOrder')}</p><p><strong>${t('rulesCase')}</strong></p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><div id="${uid}-look"></div><p><label><input id="${uid}-sidebar" type="checkbox" ${sidebar ? 'checked' : ''}> ${t('sidebarSwitch')}</label></p>`,
       buttons: [
         { label: api.translate('cancel') },
         { label: api.translate('bulkUndo'), onClick: save('undo') },

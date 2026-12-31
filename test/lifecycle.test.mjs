@@ -148,3 +148,44 @@ test('due colors wait for the saved colors, follow the clock and synced changes,
   await wait(700);
   assert.equal(painted.length, count);
 });
+
+test('the sidebar link appears only when switched on, once, and opens the running instance', async (t) => {
+  const code = buildSync({
+    entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))], bundle: true, format: 'iife', write: false,
+  }).outputFiles[0].text;
+  const hooks = {};
+  const links = [];
+  let dialogs = 0;
+  let settings = { v: 2, rules: [] };
+  const context = vm.createContext({
+    PluginAPI: {
+      translate: (key) => key,
+      Hooks: { PERSISTED_DATA_CHANGED: 'data' },
+      onUnload: () => {}, onReady: (fn) => fn(), registerTaskContextMenuEntry: () => {}, registerConfigHandler: () => {},
+      registerMenuEntry: (cfg) => links.push(cfg),
+      registerHook: (name, fn) => { hooks[name] = fn; },
+      getTasks: async () => [], getAllTags: async () => [], getAllProjects: async () => [], getAppState: async () => ({}),
+      loadSyncedData: async (key) => (key === 'rules/settings' ? JSON.stringify(settings) : null),
+      openDialog: async () => { dialogs++; }, showSnack: () => {},
+    },
+    document: { createElement: () => ({ remove() {} }), head: { append() {} }, getElementById: () => null },
+    CSS: { escape: (value) => value }, crypto,
+    setTimeout, clearTimeout,
+  });
+  t.after(() => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lifecycle')]()", context));
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
+  vm.runInContext(code, context);
+  await wait();
+  assert.equal(links.length, 0);
+  settings = { ...settings, sidebar: true };
+  hooks.data();
+  await wait();
+  hooks.data();
+  await wait();
+  assert.equal(links.length, 1);
+  // The app may start the plugin twice and then keeps the first link.
+  vm.runInContext(code, context);
+  links[0].onClick();
+  await wait();
+  assert.equal(dialogs, 1);
+});

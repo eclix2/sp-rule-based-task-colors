@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.8
+
+- New switch **Show in sidebar**: adds a sidebar link that opens the rules. After switching it off, restart the app to remove the link.
+- **Color strength** is now called **Color opacity**. Shorter slider labels.
+- More space above the switches on the settings page.
+
 ## 0.9.7
 
 - New **Color saturation** slider in the settings, for all task colors, from grey to the color as chosen.

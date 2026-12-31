@@ -49,8 +49,22 @@ const controller = createController(facade, (colors, hand) => {
   }, 50);
 });
 const automation = createAutomation(facade, controller);
-const view = createView(facade, automation.loadRules, (colors, look) => {
+// The app cannot remove a sidebar link, so switching it off needs a restart.
+let linked = false;
+const addSidebarLink = () => {
+  if (linked) return;
+  linked = true;
+  api.registerMenuEntry({
+    label: translate('sidebarLink'),
+    icon: 'palette',
+    // The app keeps the first link when it starts the plugin twice, so the link
+    // has to find the instance that is running.
+    onClick: () => globalThis[lifecycleKey]?.openSettings(),
+  });
+};
+const view = createView(facade, automation.loadRules, (colors, look, sidebar) => {
   if (!alive) return;
+  if (sidebar) addSidebarLink();
   const css = colorCss(colors, CSS.escape, look);
   if (style.textContent !== css) style.textContent = css;
 });
@@ -83,7 +97,7 @@ const scheduleAutomation = (all = false) => {
     });
   }, 80);
 };
-registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
+const openSettings = registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
 const cleanup = () => {
   alive = false;
   controller.stop();
@@ -97,6 +111,7 @@ const cleanup = () => {
   style.remove();
   if (globalThis[lifecycleKey] === cleanup) delete globalThis[lifecycleKey];
 };
+cleanup.openSettings = openSettings;
 globalThis[lifecycleKey] = cleanup;
 api.onUnload(cleanup);
 const menu = registerColorMenu(

@@ -30,17 +30,28 @@ test('due dates: day, time, later start of day, done, missing and malformed date
 
 test('periods: week start, month end and year end', () => {
   // Wednesday 30 December 2026: the week ends on Sunday 3 January.
-  const cases = { '2026-12-30': ['today', 'thisWeek', 'thisMonth'], '2026-12-31': ['tomorrow', 'thisWeek', 'thisMonth'], '2027-01-01': ['thisWeek'], '2027-01-03': ['thisWeek'], '2027-01-04': ['nextWeek'], '2027-01-10': ['nextWeek'], '2027-01-11': [] };
+  const cases = {
+    '2026-12-30': ['today', 'thisWeek', 'next7Days', 'thisMonth', 'next30Days'],
+    '2026-12-31': ['tomorrow', 'thisWeek', 'next7Days', 'thisMonth', 'next30Days'],
+    '2027-01-03': ['thisWeek', 'next7Days', 'next30Days'],
+    '2027-01-04': ['next7Days', 'nextWeek', 'next30Days'],
+    '2027-01-05': ['next7Days', 'nextWeek', 'next30Days'],
+    '2027-01-06': ['nextWeek', 'next30Days'],
+    '2027-01-10': ['nextWeek', 'next30Days'],
+    '2027-01-11': ['next30Days'],
+    '2027-01-28': ['next30Days'],
+    '2027-01-29': [],
+  };
   for (const [date, periods] of Object.entries(cases)) {
     assert.deepEqual(due({ dueDay: date }), periods, date);
     assert.deepEqual(deadline({ deadlineDay: date }), periods, date);
   }
   const sunday = { ...day, weekStart: 0 };
-  assert.deepEqual(due({ dueDay: '2027-01-02' }, sunday), ['thisWeek']);
-  assert.deepEqual(due({ dueDay: '2027-01-03' }, sunday), ['nextWeek']);
+  assert.deepEqual(due({ dueDay: '2027-01-02' }, sunday), ['thisWeek', 'next7Days', 'next30Days']);
+  assert.deepEqual(due({ dueDay: '2027-01-03' }, sunday), ['next7Days', 'nextWeek', 'next30Days']);
   // On the last day of the week, tomorrow is next week.
-  assert.deepEqual(due({ dueDay: '2027-01-04' }, { ...day, today: '2027-01-03' }), ['tomorrow', 'nextWeek', 'thisMonth']);
-  assert.deepEqual(due({ dueDay: '2028-02-29' }, { ...day, today: '2028-02-01' }), ['thisMonth']);
+  assert.deepEqual(due({ dueDay: '2027-01-04' }, { ...day, today: '2027-01-03' }), ['tomorrow', 'next7Days', 'nextWeek', 'thisMonth', 'next30Days']);
+  assert.deepEqual(due({ dueDay: '2028-02-29' }, { ...day, today: '2028-02-01' }), ['thisMonth', 'next30Days']);
 });
 
 test('deadlines: a time that has passed is overdue, and due dates are separate', () => {

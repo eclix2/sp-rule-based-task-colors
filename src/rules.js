@@ -4,7 +4,8 @@ export const RULE_TYPES = ['contains', 'starts', 'tag', 'project', 'priority', '
 const SPECIAL_TODAY = 'TODAY';
 
 export const PRIORITIES = ['3', '2', '1'];
-export const PERIODS = ['overdue', 'today', 'tomorrow', 'thisWeek', 'nextWeek', 'thisMonth'];
+// In time order, as the menus show them.
+export const PERIODS = ['overdue', 'today', 'tomorrow', 'thisWeek', 'next7Days', 'nextWeek', 'thisMonth', 'next30Days'];
 /** Rules that depend on the clock. They are never saved with a task. */
 export const isDateRule = (rule) => rule?.type === 'due' || rule?.type === 'deadline';
 

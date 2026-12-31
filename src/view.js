@@ -40,8 +40,11 @@ export function datePeriods(day) {
     today: [today, today],
     tomorrow: [addDays(today, 1), addDays(today, 1)],
     thisWeek: [today, weekEnd],
+    // Today is the first of the days, like in the app's own "next 7 days".
+    next7Days: [today, addDays(today, 6)],
     nextWeek: [addDays(weekEnd, 1), addDays(weekEnd, 7)],
     thisMonth: [today, new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)],
+    next30Days: [today, addDays(today, 29)],
   };
   const periods = (date, time) => {
     const on = time ? dateStr(time - day.offset) : date;

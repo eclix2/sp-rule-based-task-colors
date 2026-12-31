@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0
+
+- Due date and deadline rules can also use the next 7 days and the next 30 days, counting today.
+- In the rules list, menus and text fields have the same width and fill the dialog.
+
 ## 0.8.0
 
 - Deadline rules: overdue, today, tomorrow, this week, next week and this month.

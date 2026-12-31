@@ -35,16 +35,10 @@ export function readColor(raw) {
 /** True for a color, or "no color", that the user picked for this task. */
 export function isHandSet(raw) {
   try {
-    const value = JSON.parse(raw);
-    // Records from before 0.7.0 have no `hand`: any color not set by a rule was.
-    return value?.hand ?? (value?.auto !== true && readColor(raw) !== null);
+    return JSON.parse(raw)?.hand === true;
   } catch {
     return false;
   }
-}
-
-export function encodeColor(color) {
-  return JSON.stringify({ v: 1, color });
 }
 
 export function escapeHtml(value) {

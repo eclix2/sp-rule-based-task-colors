@@ -79,6 +79,11 @@ test('the app events that can change a match trigger a rule check, and others do
   // This only refreshes what is shown.
   assert.equal(await count(() => hooks.action({ action: { type: '[Planner] Plan Task for Day' } })), 1);
   assert.equal(await count(() => hooks.action({ action: { type: '[TimeTracking] Add time spent' } })), 0);
+  // The host can load the plugin twice; the first copy must then stay idle.
+  const first = { ...hooks };
+  vm.runInContext(code, context);
+  assert.equal(await count(() => { first.any({}); first.data(); }), 0);
+  assert.equal(await count(() => hooks.any({})), 2);
 });
 
 test('due colors wait for the saved colors, follow the clock and synced changes, and stop on unload', async (t) => {

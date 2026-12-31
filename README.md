@@ -41,8 +41,8 @@ Super Productivity 19.3.1 with the original Task Colors 0.3.0. All tasks shown a
 
 **Back up Super Productivity first**, with the export in its settings.
 
-1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.9.3.zip`. Its SHA-256 is in the matching `.sha256` file.
-2. In Super Productivity open **Settings → Plugins**, choose the ZIP and confirm installation. Enable **Rule-Based Task Colors**.
+1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.9.4.zip`. Its SHA-256 is in the matching `.sha256` file.
+2. In Super Productivity open **Settings → Plugins**, choose the ZIP (in newer versions under **Community → Install from file**) and confirm installation. Enable **Rule-Based Task Colors**.
 3. Right-click a task or subtask, open **Plugin actions** and click **Task color…**. Then click a swatch, **✕** for no color, or **Custom color**.
 
 GitHub's automatic **Source code** downloads contain the project sources and are not installable plugins.
@@ -71,12 +71,12 @@ This plugin has its own plugin ID, so the app treats it as a separate plugin and
 How rules behave:
 
 - New tasks are colored automatically. A change of title, tags, project or priority checks the rules again.
-- Titles ignore capital letters. Spaces at either end of the rule text are ignored.
+- Text rules are not case sensitive. Spaces at either end of the rule text are ignored.
 - A color set or reset by hand is kept until the task's title, tags, project or priority change. A matching rule then replaces it. If nothing matches, your color stays.
 - When a task stops matching, its rule color is removed. Changing or deleting a rule updates the tasks colored by rules.
 - Subtasks are checked on their own title, tags, project and priority. They do not inherit the parent's tags.
 - Saving rules does not color older tasks that have no automatic color. Use **Apply color rules to existing tasks** for that.
-- Tasks created while the plugin was not running are colored the next time it starts, if they are newer than your last save of the rules. Changes made to an uncolored older task during that time are not noticed.
+- Tasks created while the plugin was not running are colored the next time it starts, if they are newer than your last save of the rules. Older tasks that arrive with a first sync or a restored backup are left to the button. Changes made to an uncolored older task during that time are not noticed.
 - A task that arrives by sync normally brings its color from the device that created it. If that device does not run this plugin, the task is colored at the next task change or restart on a device that does.
 
 ### Due dates, deadlines and subtasks
@@ -104,7 +104,7 @@ Colors are stored per task in synced plugin data. Set up sync in Super Productiv
 
 Finish sync before a bulk action and avoid changing the same tasks simultaneously on another device. Revision checks protect against already observed later edits; the app resolves concurrent cross-device writes. Cancellation does not roll back completed writes.
 
-Colors use a 30% tint to retain theme readability. Forced-colors mode retains system colors. Disabling the plugin removes its styling and keeps assignments. Before uninstalling or clearing app data, use the app's backup feature. Do not assume uninstall removes synced assignments.
+Colors use a 30% tint to retain theme readability. Forced-colors mode retains system colors. Disabling the plugin removes its styling and keeps assignments. Before uninstalling or clearing app data, use the app's backup feature. **Uninstalling deletes all rules and colors, on every synced device.** To keep them, turn the plugin off instead.
 
 ## Build from source
 
@@ -115,7 +115,7 @@ npm ci
 npm run check
 ```
 
-This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.9.3.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
+This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.9.4.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
 
 ## Support and license
 

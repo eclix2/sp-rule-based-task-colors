@@ -27,7 +27,7 @@ test('enabling preserves old manual colors; creation/change enroll, subtask is i
   await f.automation.refresh(); await enable(f);
   assert.equal(color(f, 'old').color, '#123456');
   assert.equal(color(f, 'child'), null);
-  f.tasks.push({ id: 'new', priority: 2 });
+  f.tasks.push({ id: 'new', priority: 2, created: Date.now() });
   f.tasks[1].priority = 3;
   await f.automation.refresh();
   assert.equal(color(f, 'new').color, '#fbbc04');
@@ -90,7 +90,7 @@ test('bulk skips stale priority/color, includes done explicitly, reports errors,
 
 test('backup failure prevents mutations; unknown priorities never acquire an automatic color', async () => {
   const f = fixture(); await f.automation.refresh(); await enable(f);
-  f.tasks.push({ id: 'invalid', priority: 99 }); await f.automation.refresh();
+  f.tasks.push({ id: 'invalid', priority: 99, created: Date.now() }); await f.automation.refresh();
   assert.equal(color(f, 'invalid'), null);
   const preview = await f.automation.plan(); f.fail = 'priority/undo';
   await assert.rejects(f.automation.bulk(preview));
@@ -112,4 +112,25 @@ test('failed automatic transition retries, and a change during backup is not ove
   const report = await f.automation.bulk(preview);
   assert.equal(report.skipped, 1);
   assert.equal(color(f, 'child'), null);
+});
+
+test('a bulk run over thousands of tasks stays within the 256 KB entry limit and can be undone', async () => {
+  const f = fixture();
+  f.tasks.length = 0;
+  const count = 1000;
+  for (let i = 0; i < count; i++) {
+    f.tasks.push({ id: `task-with-a-long-id-${i}`, priority: 3 });
+    f.shared.set(`task/task-with-a-long-id-${i}`, JSON.stringify({ v: 1, color: '#123456', auto: false, revision: crypto.randomUUID(), sig: '0123456789abcd', hand: true }));
+  }
+  const persist = f.api.persistDataSynced;
+  f.api.persistDataSynced = async (raw, key) => { if (raw.length > 256 * 1024) throw new Error('too large'); return persist(raw, key); };
+  await enable(f);
+  assert.deepEqual(await f.automation.bulk(await f.automation.plan()), { applied: count, skipped: 0, errors: 0, cancelled: false });
+  assert.equal(JSON.parse(f.shared.get('priority/undo')).parts, 3);
+  assert.deepEqual(await f.automation.undo(), { applied: count, skipped: 0, errors: 0 });
+  assert.equal(color(f, 'task-with-a-long-id-999').color, '#123456');
+  // A shorter run must not bring back parts of the longer one.
+  f.tasks.length = 2;
+  await f.automation.bulk(await f.automation.plan());
+  assert.equal((await f.automation.undo()).applied, 2);
 });

@@ -9,10 +9,10 @@ const GREEN = '#00ff00';
 const contains = (value, color = BLUE) => ({ type: 'contains', value, color });
 
 function fixture({ shared = new Map(), tasks = [] } = {}) {
-  const f = { shared, tasks, fail: undefined };
+  const f = { shared, tasks, fail: undefined, reads: 0 };
   const api = {
     getTasks: async () => structuredClone(tasks),
-    loadSyncedData: async (key) => shared.get(key) ?? null,
+    loadSyncedData: async (key) => { if (key.startsWith('task/')) f.reads++; return shared.get(key) ?? null; },
     persistDataSynced: async (raw, key) => {
       if (f.fail === key) throw new Error('disk');
       shared.set(key, raw);
@@ -103,36 +103,6 @@ test('priority rules match numbers only and follow the list order like any other
   assert.equal(f.color('a'), BLUE);
   await f.edit('a', { title: 'Lunch' });
   assert.equal(f.color('a'), null);
-});
-
-test('switched-on priority colors from older versions become rules at the bottom of the list', async () => {
-  const f = fixture({ tasks: [
-    { id: 'old', title: 'x', tagIds: [], priority: 3, created: 1 },
-    { id: 'manual', title: 'x', tagIds: [], priority: 3, created: 1 },
-  ] });
-  f.shared.set('priority/settings', JSON.stringify({ enabled: true, palette: { 1: '#111111', 2: 'bad', 3: RED } }));
-  f.shared.set('rules/settings', JSON.stringify({ v: 1, since: 5, rules: [contains('invoice')] }));
-  f.shared.set('task/old', JSON.stringify({ v: 1, color: RED, auto: true, revision: 'r' }));
-  f.shared.set('task/manual', JSON.stringify({ v: 1, color: GREEN }));
-  const { rules } = await f.automation.loadRules();
-  assert.deepEqual(rules, [contains('invoice'), high(), { type: 'priority', value: '2', color: '#fbbc04' }, { type: 'priority', value: '1', color: '#111111' }]);
-  await f.automation.refresh();
-  assert.deepEqual([f.color('old'), f.color('manual')], [RED, GREEN]);
-  // Deleting the migrated rules is final, and clears the colors they set.
-  await f.save([contains('invoice')]);
-  assert.deepEqual((await f.automation.loadRules()).rules, [contains('invoice')]);
-  assert.deepEqual([f.color('old'), f.color('manual')], [null, GREEN]);
-});
-
-test('switched-off priority colors are not migrated, and their last colors stay until the task changes', async () => {
-  const f = fixture({ tasks: [{ id: 'old', title: 'x', tagIds: [], priority: 3, created: 1 }] });
-  f.shared.set('priority/settings', JSON.stringify({ enabled: false, palette: {} }));
-  f.shared.set('task/old', JSON.stringify({ v: 1, color: RED, auto: true, revision: 'r' }));
-  await f.automation.refresh();
-  assert.deepEqual((await f.automation.loadRules()).rules, []);
-  assert.equal(f.color('old'), RED);
-  await f.edit('old', { priority: null });
-  assert.equal(f.color('old'), null);
 });
 
 test('a hand-set color survives refresh, saving rules and restart, until the task changes and a rule matches', async () => {
@@ -241,12 +211,33 @@ test('bulk rules color only matching unfinished tasks and can be undone', async 
   assert.deepEqual(['a', 'd'].map(f.color), [null, GREEN]);
 });
 
-test('a repeating task that the app backdates is still new', async () => {
+test('a repeating task that the app backdates is still new; other old tasks that appear are not', async () => {
   const f = fixture();
   await f.automation.refresh();
   await f.save([contains('invoice')]);
-  await f.add({ id: 'repeat', title: 'Invoice', created: 1 });
-  assert.equal(f.color('repeat'), BLUE);
+  await f.add({ id: 'repeat', title: 'Invoice', created: 1, repeatCfgId: 'r' });
+  await f.add({ id: 'imported', title: 'Invoice', created: 1 });
+  await f.add({ id: 'importedDone', title: 'Invoice', created: 1, repeatCfgId: 'r', isDone: true });
+  assert.deepEqual(['repeat', 'imported', 'importedDone'].map(f.color), [BLUE, null, null]);
+  await f.edit('imported', { title: 'Invoice 2' });
+  assert.equal(f.color('imported'), BLUE);
+});
+
+test('a task event reads only changed tasks; synced data and a failed full check read all', async () => {
+  const f = fixture({ tasks: ['a', 'b', 'c'].map((id) => ({ id, title: 'x', tagIds: [], created: 1 })) });
+  await f.automation.refresh();
+  await f.save([contains('invoice')]);
+  const reads = async (all) => { f.reads = 0; await f.automation.refresh(all).catch(() => {}); return f.reads; };
+  assert.equal(await reads(false), 0);
+  f.tasks[1].title = 'y';
+  assert.equal(await reads(false), 1);
+  assert.equal(await reads(true), 3);
+  f.shared.set('task/a', JSON.stringify({ v: 1, color: RED, auto: true, source: 'rule', sig: 'z' }));
+  f.fail = 'task/a';
+  assert.equal(await reads(true), 1);
+  f.fail = undefined;
+  assert.equal(await reads(false), 3);
+  assert.equal(f.color('a'), null);
 });
 
 test('a task that is deleted and brought back keeps what it had', async () => {
@@ -280,12 +271,4 @@ test('rule colors stay while the saved rules are missing or unreadable', async (
   f.shared.set('rules/settings', saved);
   await f.automation.refresh();
   assert.equal(f.color('a'), BLUE);
-});
-
-test('saving rules switches the old priority setting off', async () => {
-  const f = fixture();
-  f.shared.set('priority/settings', JSON.stringify({ enabled: true, palette: { 3: RED } }));
-  await f.save((await f.automation.loadRules()).rules);
-  assert.equal(JSON.parse(f.shared.get('priority/settings')).enabled, false);
-  assert.equal((await f.automation.loadRules()).rules.length, 3);
 });

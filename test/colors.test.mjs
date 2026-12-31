@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import {
   normalizeColor,
   readColor,
-  encodeColor,
   colorCss,
   escapeHtml,
 } from '../src/colors.js';
+
+const encodeColor = (color) => JSON.stringify({ v: 1, color });
 
 test('only hex colors enter persisted state and CSS', () => {
   assert.equal(normalizeColor(' #AbC '), '#aabbcc');

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.4
+
+- Older tasks that arrive with a first sync or a restored backup are no longer colored without the button.
+- Coloring thousands of existing tasks at once no longer stops partway, and is faster. Editing a task does less work.
+- The settings page says that text is not case sensitive.
+- Removed the code that read data from before 0.9.3, which has another plugin ID.
+
 ## 0.9.3
 
 - The plugin has its own plugin ID, `rule-based-task-colors`, so an update of the original Task Colors can no longer replace it. The app treats it as a new plugin: rules and colors from earlier versions are not carried over. See "Install or update" in the README.

@@ -151,8 +151,8 @@ test('end to end: due and copied colors are shown but not saved, and hand-set co
   assert.deepEqual(painted, { p: GREEN });
 });
 
-test('an old hand-set color holds until the task changes; then due dates apply, and undo keeps the hand flag', async (t) => {
-  const shared = new Map([['task/a', JSON.stringify({ v: 1, color: GREEN })], ['task/b', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })]]);
+test('a hand-set color holds until the task changes; then due dates apply, and undo keeps the hand flag', async (t) => {
+  const shared = new Map([['task/a', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })], ['task/b', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })]]);
   const tasks = ['a', 'b'].map((id) => ({ id, title: 'x', created: 1, tagIds: [], dueDay: '2000-01-01' }));
   const api = {
     getTasks: async () => structuredClone(tasks),

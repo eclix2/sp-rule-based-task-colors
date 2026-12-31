@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1
+
+- On phones, each field of a rule has its own line.
+
 ## 0.9.0
 
 - Due date and deadline rules can also use the next 7 days and the next 30 days, counting today.

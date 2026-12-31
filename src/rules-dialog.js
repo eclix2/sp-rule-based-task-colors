@@ -5,10 +5,13 @@ import { paintSwatch, swatchRow } from './swatches.js';
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
 
 // The value takes all the space that is left, whether it is a text field or a
-// menu. On a phone the buttons move to a second line.
-const FIELD_STYLE = 'box-sizing:border-box;height:2.25rem;margin:0;min-width:0;';
-const TYPE_STYLE = `${FIELD_STYLE}flex:0 0 9.5rem`;
-const VALUE_STYLE = `${FIELD_STYLE}flex:1 1 8rem`;
+// menu. In a list narrower than 480px, NARROW is huge, so each field gets a line
+// of its own; otherwise it is negative and counts as 0. Inline styles cannot
+// hold a media query.
+const NARROW = 'calc((480px - 100%) * 999)';
+const FIELD_STYLE = `box-sizing:border-box;height:2.25rem;margin:0;max-width:100%;flex-basis:${NARROW};flex-shrink:0;`;
+const TYPE_STYLE = `${FIELD_STYLE}min-width:9.5rem;flex-grow:0`;
+const VALUE_STYLE = `${FIELD_STYLE}min-width:8rem;flex-grow:1`;
 
 /**
  * Builds the editable rule list inside an open dialog. User text only ever goes
@@ -124,7 +127,7 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
     ]);
     buttons.style.cssText = 'display:flex;gap:4px';
     row.node = el('div', {}, [type, value, buttons]);
-    row.node.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px';
+    row.node.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:clamp(8px, ${NARROW}, 20px)`;
     rows.push(row);
     list.append(row.node);
   }

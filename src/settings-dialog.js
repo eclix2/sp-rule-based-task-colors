@@ -65,7 +65,7 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
     };
     const dialog = api.openDialog({
       title: api.translate('settingsTitle'),
-      htmlContent: `<p>${t('rulesExplanation')}</p><p><strong>${t('rulesOrderTitle')}</strong> ${t('rulesOrder')}</p><p><strong>${t('rulesCaseTitle')}</strong> ${t('rulesCase')}</p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><p>${t('savesFirst')}</p>`,
+      htmlContent: `<p>${t('rulesExplanation')}</p><p><strong>${t('rulesOrderTitle')}</strong> ${t('rulesOrder')}</p><p><strong>${t('rulesCase')}</strong></p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><p>${t('savesFirst')}</p>`,
       buttons: [
         { label: api.translate('cancel') },
         { label: api.translate('bulkUndo'), onClick: save('undo') },

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5
+
+- Shorter note about capital letters on the settings page.
+
 ## 0.9.4
 
 - Older tasks that arrive with a first sync or a restored backup are no longer colored without the button.

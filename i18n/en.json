@@ -70,5 +70,6 @@
   "when_nextWeek": "Next week",
   "when_thisMonth": "This month",
   "when_next30Days": "Next 30 days",
-  "inheritColor": "Subtasks use their parent's color when no rule matches them"
+  "inheritColor": "Subtasks use their parent's color when no rule matches them",
+  "strength": "Color strength (lower is more transparent)"
 }

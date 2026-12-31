@@ -49,9 +49,9 @@ const controller = createController(facade, (colors, hand) => {
   }, 50);
 });
 const automation = createAutomation(facade, controller);
-const view = createView(facade, automation.loadRules, (colors) => {
+const view = createView(facade, automation.loadRules, (colors, strength) => {
   if (!alive) return;
-  const css = colorCss(colors, CSS.escape);
+  const css = colorCss(colors, CSS.escape, strength);
   if (style.textContent !== css) style.textContent = css;
 });
 let viewTimer;

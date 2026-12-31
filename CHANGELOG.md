@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.6
+
+- New **Color strength** slider in the settings, for all task colors. It starts at 40%; earlier versions used a fixed 30%.
+- Darker brown swatch. Tasks and rules that already use the old brown keep it.
+
 ## 0.9.5
 
 - Shorter note about capital letters on the settings page.

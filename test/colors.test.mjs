@@ -63,3 +63,8 @@ test('dialog strings are escaped before entering host HTML', () => {
     '&lt;input &quot;x&quot; &amp; &#39;y&#39;&gt;',
   );
 });
+
+test('the chosen strength sets the tint; anything unreadable gives the default', () => {
+  const tint = (strength) => colorCss(new Map([['a', '#ff0000']]), (s) => s, strength).match(/#ff0000 (\d+)%/)[1];
+  assert.deepEqual([70, undefined, NaN, '55', -5, 900].map(tint), ['70', '40', '40', '40', '10', '100']);
+});

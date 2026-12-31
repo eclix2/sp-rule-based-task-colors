@@ -1,4 +1,4 @@
-// Chosen to stay easy to tell apart after the 30% tint, on dark and light themes.
+// Chosen to stay easy to tell apart as a light tint, on dark and light themes.
 export const PALETTE = [
   ['red', '#ff0000'],
   ['orange', '#ff7a00'],
@@ -8,9 +8,17 @@ export const PALETTE = [
   ['blue', '#0020ff'],
   ['purple', '#9b00e6'],
   ['pink', '#ff00c7'],
-  ['brown', '#964b00'],
+  ['brown', '#502a0c'],
   ['white', '#ffffff'],
 ];
+
+/** How much of the color goes into the task's background, in percent. */
+export const STRENGTH = { min: 10, max: 100, step: 5, initial: 40 };
+
+export function cleanStrength(value) {
+  if (!Number.isFinite(value)) return STRENGTH.initial;
+  return Math.min(STRENGTH.max, Math.max(STRENGTH.min, Math.round(value)));
+}
 
 export function normalizeColor(value) {
   if (typeof value !== 'string') return null;
@@ -55,14 +63,15 @@ export function escapeHtml(value) {
   );
 }
 
-export function colorCss(colors, escapeSelector) {
+export function colorCss(colors, escapeSelector, strength) {
   // Tint only the title/control row, never the box behind nested subtasks.
   // Keep the tint visible in every interaction state, without inheriting it.
+  const percent = cleanStrength(strength);
   const rules = [...colors]
     .filter(([, c]) => normalizeColor(c))
     .map(([id, color]) => {
       const row = `task[data-task-id="${escapeSelector(id)}"]`;
-      return `${row} > swipe-block > .inner-wrapper > .inner-wrapper > .first-line { background: color-mix(in srgb, ${normalizeColor(color)} 30%, var(--task-c-bg)) !important; }`;
+      return `${row} > swipe-block > .inner-wrapper > .inner-wrapper > .first-line { background: color-mix(in srgb, ${normalizeColor(color)} ${percent}%, var(--task-c-bg)) !important; }`;
     })
     .join('\n');
   return rules ? `@media (forced-colors: none) {\n${rules}\n}` : '';

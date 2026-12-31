@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2
+
+- The text in the menus of the rules list is no longer cut off.
+
 ## 0.9.1
 
 - On phones, each field of a rule has its own line.

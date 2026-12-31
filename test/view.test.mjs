@@ -2,12 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createAutomation } from '../src/automation.js';
 import { createController } from '../src/controller.js';
-import { createView, dueState, readDay, shownColors } from '../src/view.js';
+import { createView, datePeriods, readDay, shownColors } from '../src/view.js';
 
 const RED = '#ff0000';
 const BLUE = '#0000ff';
 const GREEN = '#00ff00';
-const day = { today: '2026-12-30', offset: 0 };
+const day = { today: '2026-12-30', offset: 0, now: new Date('2026-12-30T12:00').getTime(), weekStart: 1 };
 const overdue = { type: 'due', value: 'overdue', color: RED };
 const today = { type: 'due', value: 'today', color: GREEN };
 const invoice = { type: 'contains', value: 'invoice', color: BLUE };
@@ -15,25 +15,74 @@ const at = (text) => new Date(text).getTime();
 const show = (tasks, { colors = {}, hand = [], rules = [], inherit = false } = {}) =>
   Object.fromEntries(shownColors({ tasks, colors: new Map(Object.entries(colors)), hand: new Set(hand), rules, inherit, day }));
 
-test('due state: day, time, later start of day, done, missing and malformed dates', () => {
-  assert.equal(dueState({ dueDay: '2026-12-29' }, day), 'overdue');
-  assert.equal(dueState({ dueDay: '2026-12-30' }, day), 'today');
-  assert.equal(dueState({ dueDay: '2026-12-31' }, day), null);
-  assert.equal(dueState({ dueWithTime: at('2026-12-29T23:59') }, day), 'overdue');
+const due = (task, on = day) => datePeriods(on)(task)?.due;
+const deadline = (task, on = day) => datePeriods(on)(task)?.deadline;
+
+test('due dates: day, time, later start of day, done, missing and malformed dates', () => {
+  assert.deepEqual(due({ dueDay: '2026-12-29' }), ['overdue']);
+  assert.deepEqual(due({ dueWithTime: at('2026-12-29T23:59') }), ['overdue']);
   // Like the app: a task from earlier today is due today, not overdue.
-  assert.equal(dueState({ dueWithTime: at('2026-12-30T00:01') }, day), 'today');
-  assert.equal(dueState({ dueWithTime: at('2026-12-30T02:00') }, { today: '2026-12-29', offset: 4 * 3600000 }), 'today');
-  for (const task of [{ dueDay: '2026-12-29', isDone: true }, {}, { dueDay: null }, { dueDay: 'soon' }]) assert.equal(dueState(task, day), null);
+  assert.ok(due({ dueWithTime: at('2026-12-30T00:01') }).includes('today'));
+  assert.ok(due({ dueWithTime: at('2026-12-30T02:00') }, { ...day, today: '2026-12-29', offset: 4 * 3600000 }).includes('today'));
+  assert.equal(due({ dueDay: '2026-12-29', isDone: true }), undefined);
+  for (const task of [{}, { dueDay: null }, { dueDay: 'soon' }]) assert.deepEqual(due(task), []);
+});
+
+test('periods: week start, month end and year end', () => {
+  // Wednesday 30 December 2026: the week ends on Sunday 3 January.
+  const cases = {
+    '2026-12-30': ['today', 'thisWeek', 'next7Days', 'thisMonth', 'next30Days'],
+    '2026-12-31': ['tomorrow', 'thisWeek', 'next7Days', 'thisMonth', 'next30Days'],
+    '2027-01-03': ['thisWeek', 'next7Days', 'next30Days'],
+    '2027-01-04': ['next7Days', 'nextWeek', 'next30Days'],
+    '2027-01-05': ['next7Days', 'nextWeek', 'next30Days'],
+    '2027-01-06': ['nextWeek', 'next30Days'],
+    '2027-01-10': ['nextWeek', 'next30Days'],
+    '2027-01-11': ['next30Days'],
+    '2027-01-28': ['next30Days'],
+    '2027-01-29': [],
+  };
+  for (const [date, periods] of Object.entries(cases)) {
+    assert.deepEqual(due({ dueDay: date }), periods, date);
+    assert.deepEqual(deadline({ deadlineDay: date }), periods, date);
+  }
+  const sunday = { ...day, weekStart: 0 };
+  assert.deepEqual(due({ dueDay: '2027-01-02' }, sunday), ['thisWeek', 'next7Days', 'next30Days']);
+  assert.deepEqual(due({ dueDay: '2027-01-03' }, sunday), ['next7Days', 'nextWeek', 'next30Days']);
+  // On the last day of the week, tomorrow is next week.
+  assert.deepEqual(due({ dueDay: '2027-01-04' }, { ...day, today: '2027-01-03' }), ['tomorrow', 'next7Days', 'nextWeek', 'thisMonth', 'next30Days']);
+  assert.deepEqual(due({ dueDay: '2028-02-29' }, { ...day, today: '2028-02-01' }), ['thisMonth', 'next30Days']);
+});
+
+test('deadlines: a time that has passed is overdue, and due dates are separate', () => {
+  assert.deepEqual(deadline({ deadlineWithTime: at('2026-12-30T11:59') }), ['overdue']);
+  assert.ok(deadline({ deadlineWithTime: at('2026-12-30T12:01') }).includes('today'));
+  assert.deepEqual(deadline({ dueDay: '2026-12-29' }), []);
+  const rules = [{ type: 'deadline', value: 'today', color: RED }, { type: 'deadline', value: 'thisWeek', color: BLUE }];
+  const tasks = [{ id: 'a', deadlineDay: '2026-12-30' }, { id: 'b', deadlineDay: '2026-12-31' }, { id: 'c', dueDay: '2026-12-30' }];
+  assert.deepEqual(show(tasks, { rules }), { a: RED, b: BLUE });
+  assert.deepEqual(show(tasks, { rules: rules.toReversed() }), { a: BLUE, b: BLUE });
+});
+
+test('the first day of the week is read only when a rule needs it', async () => {
+  let reads = 0;
+  const api = {
+    getDayContext: async () => ({ todayStr: '2026-12-30', startOfNextDayDiffMs: 0 }),
+    getAppState: async () => { reads++; return { globalConfig: { localization: { firstDayOfWeek: 0 } } }; },
+  };
+  assert.equal((await readDay(api)).weekStart, 1);
+  assert.equal(reads, 0);
+  assert.equal((await readDay(api, { needsWeek: true })).weekStart, 0);
 });
 
 test('the day follows the host, or its start-of-day setting on older hosts', async () => {
   const now = at('2026-12-30T03:00');
-  assert.deepEqual(await readDay({ getDayContext: async () => ({ todayStr: '2026-01-01', startOfNextDayDiffMs: 5 }) }), { today: '2026-01-01', offset: 5 });
-  const old = (misc) => readDay({ getAppState: async () => ({ globalConfig: { misc } }) }, now);
+  assert.deepEqual(await readDay({ getDayContext: async () => ({ todayStr: '2026-01-01', startOfNextDayDiffMs: 5 }) }, { now }), { today: '2026-01-01', offset: 5, now, weekStart: 1 });
+  const old = (misc) => readDay({ getAppState: async () => ({ globalConfig: { misc } }) }, { now });
   assert.equal((await old({ startOfNextDayTime: '04:30' })).today, '2026-12-29');
   assert.equal((await old({ startOfNextDay: 2 })).today, '2026-12-30');
   assert.equal((await old(undefined)).today, '2026-12-30');
-  assert.equal((await readDay({}, now)).today, '2026-12-30');
+  assert.equal((await readDay({}, { now })).today, '2026-12-30');
 });
 
 test('due date rules follow the list order and never replace a color set by hand', () => {
@@ -102,8 +151,8 @@ test('end to end: due and copied colors are shown but not saved, and hand-set co
   assert.deepEqual(painted, { p: GREEN });
 });
 
-test('an old hand-set color holds until the task changes; then due dates apply, and undo keeps the hand flag', async (t) => {
-  const shared = new Map([['task/a', JSON.stringify({ v: 1, color: GREEN })], ['task/b', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })]]);
+test('a hand-set color holds until the task changes; then due dates apply, and undo keeps the hand flag', async (t) => {
+  const shared = new Map([['task/a', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })], ['task/b', JSON.stringify({ v: 1, color: GREEN, auto: false, hand: true })]]);
   const tasks = ['a', 'b'].map((id) => ({ id, title: 'x', created: 1, tagIds: [], dueDay: '2000-01-01' }));
   const api = {
     getTasks: async () => structuredClone(tasks),

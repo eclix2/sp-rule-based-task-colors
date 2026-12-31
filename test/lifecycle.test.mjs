@@ -64,7 +64,7 @@ test('the app events that can change a match trigger a rule check, and others do
     setTimeout, clearTimeout,
   });
   vm.runInContext(code, context);
-  t.after(() => vm.runInContext("globalThis[Symbol.for('sp-task-color-plugin.lifecycle')]()", context));
+  t.after(() => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lifecycle')]()", context));
   const count = async (fire) => {
     checks = 0;
     fire();
@@ -79,6 +79,11 @@ test('the app events that can change a match trigger a rule check, and others do
   // This only refreshes what is shown.
   assert.equal(await count(() => hooks.action({ action: { type: '[Planner] Plan Task for Day' } })), 1);
   assert.equal(await count(() => hooks.action({ action: { type: '[TimeTracking] Add time spent' } })), 0);
+  // The host can load the plugin twice; the first copy must then stay idle.
+  const first = { ...hooks };
+  vm.runInContext(code, context);
+  assert.equal(await count(() => { first.any({}); first.data(); }), 0);
+  assert.equal(await count(() => hooks.any({})), 2);
 });
 
 test('due colors wait for the saved colors, follow the clock and synced changes, and stop on unload', async (t) => {
@@ -121,7 +126,7 @@ test('due colors wait for the saved colors, follow the clock and synced changes,
     setTimeout: (fn, ms) => setTimeout(fn, ms / 100), clearTimeout,
   });
   vm.runInContext(code, context);
-  const unload = () => vm.runInContext("globalThis[Symbol.for('sp-task-color-plugin.lifecycle')]?.()", context);
+  const unload = () => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lifecycle')]?.()", context);
   t.after(unload);
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const shows = (id, color) => (painted.at(-1) || '').split('\n').some((line) => line.includes(`"${id}"`) && line.includes(color));

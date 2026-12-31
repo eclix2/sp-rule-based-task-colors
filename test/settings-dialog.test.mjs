@@ -49,20 +49,20 @@ test('rules are added, typed, reordered, deleted and saved in list order', async
   const f = fixture({ rules: [rule('contains', 'a "quoted" <b>text')] });
   await f.open();
   assert.equal(f.all('ruleText')[0].value, 'a "quoted" <b>text');
-  for (const [type, picker, value] of [['tag', 'ruleChooseTag', 't1'], ['project', 'ruleChooseProject', 'p1'], ['priority', 'ruleChoosePriority', '3'], ['due', 'ruleChooseDue', 'overdue']]) {
+  for (const [type, picker, value] of [['tag', 'ruleChooseTag', 't1'], ['project', 'ruleChooseProject', 'p1'], ['priority', 'ruleChoosePriority', '3'], ['due', 'ruleChooseWhen', 'overdue'], ['deadline', 'ruleChooseWhen', 'thisWeek']]) {
     f.all('ruleAdd')[0].click();
     f.set(f.all('ruleType').at(-1), type);
-    f.set(f.all(picker)[0], value);
+    f.set(f.all(picker).at(-1), value);
   }
   assert.deepEqual([...f.all('ruleChooseTag')[0].options].map((o) => o.textContent), ['ruleChooseTag', '<b>Tag</b>']);
   assert.equal(f.all('ruleChooseProject')[0].options.length, 2);
-  // contains, tag, project, priority, due
+  // contains, tag, project, priority, due, deadline
   f.all('ruleUp').at(-1).click();
   f.all('ruleDown')[0].click();
   f.all('ruleUp')[0].click();
   f.all('ruleDelete')[2].click();
   await f.press('saveSettings');
-  assert.deepEqual(f.saved[0].map((r) => [r.type, r.value]), [['tag', 't1'], ['contains', 'a "quoted" <b>text'], ['due', 'overdue'], ['priority', '3']]);
+  assert.deepEqual(f.saved[0].map((r) => [r.type, r.value]), [['tag', 't1'], ['contains', 'a "quoted" <b>text'], ['priority', '3'], ['deadline', 'thisWeek'], ['due', 'overdue']]);
 });
 
 test('switching between text types keeps the text; a deleted tag stays selected', async () => {

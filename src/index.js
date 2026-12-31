@@ -17,7 +17,7 @@ const OTHER_TASK_ACTIONS = new Set([
 ]);
 // The packaged Windows host can initialize an installed plugin twice. Release
 // any prior instance's resources before taking ownership of this namespace.
-const lifecycleKey = Symbol.for('sp-task-color-plugin.lifecycle');
+const lifecycleKey = Symbol.for('rule-based-task-colors.lifecycle');
 globalThis[lifecycleKey]?.();
 let alive = true;
 const translate = (key) => {
@@ -37,9 +37,17 @@ const facade = {
   translate,
 };
 const style = document.createElement('style');
-style.id = 'sp-task-color-plugin-styles';
+style.id = 'rule-based-task-colors-styles';
 document.head.append(style);
-const controller = createController(facade, (colors, hand) => view.setColors(colors, hand));
+// One color changes one line, but the whole stylesheet is replaced. During a
+// bulk action, that is done at most twenty times a second.
+let paintTimer;
+const controller = createController(facade, (colors, hand) => {
+  paintTimer ??= setTimeout(() => {
+    paintTimer = undefined;
+    if (alive) view.setColors(colors, hand);
+  }, 50);
+});
 const automation = createAutomation(facade, controller);
 const view = createView(facade, automation.loadRules, (colors) => {
   if (!alive) return;
@@ -49,6 +57,7 @@ const view = createView(facade, automation.loadRules, (colors) => {
 let viewTimer;
 let dataTimer;
 const scheduleView = () => {
+  if (!alive) return;
   clearTimeout(viewTimer);
   viewTimer = setTimeout(() => view.refresh().catch(() => {}), 80);
 };
@@ -60,12 +69,19 @@ const tick = () => {
 };
 clock = setTimeout(tick, 60000);
 let automationTimer;
-const scheduleAutomation = () => {
+let recheckAll = false;
+const scheduleAutomation = (all = false) => {
+  if (!alive) return;
+  recheckAll ||= all;
   scheduleView();
   clearTimeout(automationTimer);
-  automationTimer = setTimeout(() => automation.refresh().catch(() => {
-    if (alive) api.showSnack({ msg: translate('error'), type: 'ERROR' });
-  }), 80);
+  automationTimer = setTimeout(() => {
+    const all = recheckAll;
+    recheckAll = false;
+    automation.refresh(all).catch(() => {
+      if (alive) api.showSnack({ msg: translate('error'), type: 'ERROR' });
+    });
+  }, 80);
 };
 registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
 const cleanup = () => {
@@ -75,6 +91,7 @@ const cleanup = () => {
   view.stop();
   clearTimeout(automationTimer);
   clearTimeout(viewTimer);
+  clearTimeout(paintTimer);
   clearTimeout(dataTimer);
   clearTimeout(clock);
   style.remove();
@@ -94,7 +111,7 @@ const menu = registerColorMenu(
 // The host updates its translator before delivering this hook. Registering the
 // same IDs replaces their labels; it does not duplicate actions or lose state.
 api.registerHook(api.Hooks.LANGUAGE_CHANGE, () => menu.refresh());
-api.registerHook(api.Hooks.PERSISTED_DATA_CHANGED, () => { controller.schedule(true); scheduleAutomation(); });
+api.registerHook(api.Hooks.PERSISTED_DATA_CHANGED, () => { controller.schedule(true); scheduleAutomation(true); });
 api.registerHook(api.Hooks.ANY_TASK_UPDATE, () => { controller.schedule(false); scheduleAutomation(); });
 api.registerHook(api.Hooks.WORK_CONTEXT_CHANGE, () => controller.schedule(false));
 // Newer hosts only. They also report changes that arrive by sync.
@@ -103,6 +120,7 @@ api.registerHook(api.Hooks.WORK_CONTEXT_CHANGE, () => controller.schedule(false)
 if (api.Hooks.DAY_CHANGE) api.registerHook(api.Hooks.DAY_CHANGE, scheduleView);
 if (api.Hooks.DATA_CHANGED) {
   api.registerHook(api.Hooks.DATA_CHANGED, () => {
+    if (!alive) return;
     dataTimer ??= setTimeout(() => {
       dataTimer = undefined;
       controller.schedule(false);

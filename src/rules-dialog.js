@@ -1,8 +1,18 @@
 import { PALETTE } from './colors.js';
-import { DUE_STATES, PRIORITIES, RULE_TYPES } from './rules.js';
+import { PERIODS, PRIORITIES, RULE_TYPES } from './rules.js';
 import { paintSwatch, swatchRow } from './swatches.js';
 
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
+
+// The value takes all the space that is left, whether it is a text field or a
+// menu. In a list narrower than 600px, NARROW is huge, so each field gets a line
+// of its own; otherwise it is negative and counts as 0. Inline styles cannot
+// hold a media query.
+const NARROW = 'calc((600px - 100%) * 999)';
+// The app pads fields by 8px, which cuts off the text at this fixed height.
+const FIELD_STYLE = `box-sizing:border-box;height:2.25rem;margin:0;padding-top:0;padding-bottom:0;max-width:100%;flex-basis:${NARROW};flex-shrink:0;`;
+const TYPE_STYLE = `${FIELD_STYLE}min-width:220px;flex-grow:0`;
+const VALUE_STYLE = `${FIELD_STYLE}min-width:8rem;flex-grow:1`;
 
 /**
  * Builds the editable rule list inside an open dialog. User text only ever goes
@@ -27,17 +37,19 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
   const list = el('div');
 
   const isTextType = (type) => type === 'contains' || type === 'starts';
+  const periods = { name: 'ruleChooseWhen', items: PERIODS.map((id) => ({ id, title: t(`when_${id}`) })) };
   const pickers = {
     tag: { name: 'ruleChooseTag', items: tags },
     project: { name: 'ruleChooseProject', items: projects },
     priority: { name: 'ruleChoosePriority', items: PRIORITIES.map((id) => ({ id, title: t(`priority${id}`) })) },
-    due: { name: 'ruleChooseDue', items: DUE_STATES.map((id) => ({ id, title: t(`due_${id}`) })) },
+    due: periods,
+    deadline: periods,
   };
 
   function valueInput(type, value) {
     if (isTextType(type)) {
       const input = label(el('input', { type: 'text', value, placeholder: t('ruleText') }), t('ruleText'));
-      input.style.maxWidth = '100%';
+      input.style.cssText = VALUE_STYLE;
       return input;
     }
     const { name, items } = pickers[type];
@@ -48,7 +60,7 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
       el('select', {}, choices.map((item) => el('option', { value: item.id, textContent: item.title }))),
       t(name),
     );
-    select.style.maxWidth = '100%';
+    select.style.cssText = VALUE_STYLE;
     select.value = value;
     return select;
   }
@@ -58,6 +70,7 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
       el('select', {}, RULE_TYPES.map((id) => el('option', { value: id, textContent: t(`rule_${id}`) }))),
       t('ruleType'),
     );
+    type.style.cssText = TYPE_STYLE;
     type.value = rule.type;
     let value = valueInput(rule.type, rule.value);
     let chosen = rule.color;
@@ -104,8 +117,8 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
       value.replaceWith(next);
       value = next;
     });
-    row.node = el('div', {}, [
-      type, value, color,
+    const buttons = el('div', {}, [
+      color,
       button('↑', t('ruleUp'), () => move(-1)),
       button('↓', t('ruleDown'), () => move(1)),
       button('✕', t('ruleDelete'), () => {
@@ -113,7 +126,9 @@ export function mountRules(doc, container, { rules, tags, projects, t }) {
         row.node.remove();
       }),
     ]);
-    row.node.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:8px';
+    buttons.style.cssText = 'display:flex;gap:4px';
+    row.node = el('div', {}, [type, value, buttons]);
+    row.node.style.cssText = `display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-bottom:clamp(8px, ${NARROW}, 20px)`;
     rows.push(row);
     list.append(row.node);
   }

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.9.5
+
+- Shorter note about capital letters on the settings page.
+
+## 0.9.4
+
+- Older tasks that arrive with a first sync or a restored backup are no longer colored without the button.
+- Coloring thousands of existing tasks at once no longer stops partway, and is faster. Editing a task does less work.
+- The settings page says that text is not case sensitive.
+- Removed the code that read data from before 0.9.3, which has another plugin ID.
+
+## 0.9.3
+
+- The plugin has its own plugin ID, `rule-based-task-colors`, so an update of the original Task Colors can no longer replace it. The app treats it as a new plugin: rules and colors from earlier versions are not carried over. See "Install or update" in the README.
+- The plugin declares that it sends no data.
+
+## 0.9.2
+
+- The text in the menus of the rules list is no longer cut off.
+- The rule type menu is wider.
+
+## 0.9.1
+
+- On phones, each field of a rule has its own line.
+
+## 0.9.0
+
+- Due date and deadline rules can also use the next 7 days and the next 30 days, counting today.
+- In the rules list, menus and text fields have the same width and fill the dialog.
+
+## 0.8.0
+
+- Deadline rules: overdue, today, tomorrow, this week, next week and this month.
+- Due date rules have the same options. Existing due date rules keep working.
+- The settings page explains the order of the rules.
+
 ## 0.7.1
 
 - Due date rules now also replace an old hand-set color from 0.3.0 once its task changes.

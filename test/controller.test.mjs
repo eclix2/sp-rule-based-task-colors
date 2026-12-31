@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createController } from '../src/controller.js';
-import { encodeColor } from '../src/colors.js';
+
+const encodeColor = (color) => JSON.stringify({ v: 1, color });
 
 function setup() {
   const data = new Map();

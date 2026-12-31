@@ -1,25 +1,21 @@
-import { normalizeColor, readColor } from './colors.js';
+import { readColor } from './colors.js';
 import { cleanRules, ruleColor, signature } from './rules.js';
 
 const RULES = 'rules/settings';
 const JOURNAL = 'priority/undo';
-// Before 0.5.0, priority colors had their own switch and palette here.
-const OLD_PRIORITY = 'priority/settings';
-const OLD_PALETTE = { 1: '#34a853', 2: '#fbbc04', 3: '#ea4335' };
+// The app refuses entries over 256 KB, so a long undo list is split.
+const JOURNAL_PART = 400;
+const partKey = (index) => index ? `${JOURNAL}/${index}` : JOURNAL;
 function record(raw) {
   try { return JSON.parse(raw) || {}; } catch { return {}; }
-}
-/** Turns switched-on priority colors into rules, below the existing ones as before. */
-function oldPriorityRules(raw) {
-  const value = record(raw);
-  if (value.enabled !== true) return [];
-  return [3, 2, 1].map((p) => ({ type: 'priority', value: String(p), color: normalizeColor(value.palette?.[p]) || OLD_PALETTE[p] }));
 }
 
 export function createAutomation(api, controller) {
   let alive = true;
   let baseline;
   let lastConfig;
+  // Saved colors can only change behind our back through synced data.
+  let recheckAll = true;
   const removed = new Set();
   let queue = Promise.resolve();
   let cancel = false;
@@ -36,12 +32,10 @@ export function createAutomation(api, controller) {
     // Deleting every rule still saves an empty list. Without a readable list the
     // rules may only be unavailable, so their colors must not be cleared.
     const missing = !Array.isArray(value.rules);
-    if (!(value.v >= 2)) rules.push(...oldPriorityRules(await api.loadSyncedData(OLD_PRIORITY)));
     return { since: Number(value.since) || 0, rules, missing, inherit: value.inherit === true };
   };
-  // Records written by 0.3.0 for a priority have `auto` but no `source`. `sig` is
-  // the task state the color was decided for, so a later change is noticed even
-  // after a restart.
+  // `sig` is the task state the color was decided for, so a later change is
+  // noticed even after a restart.
   async function write(task, { color, auto, source, hand }, revision = crypto.randomUUID()) {
     if (!alive) return;
     const sig = signature(task);
@@ -58,8 +52,6 @@ export function createAutomation(api, controller) {
   function decide(task, saved, changed, isNew, cfg) {
     const target = resolve(task, cfg);
     if (isRule(saved)) return target || (cfg.missing && !changed ? undefined : NONE);
-    // Priority colors left by an older version stay until the task changes.
-    if (saved.auto) return target || (changed ? NONE : undefined);
     return changed || isNew ? target : undefined;
   }
   async function reconcile() {
@@ -69,10 +61,21 @@ export function createAutomation(api, controller) {
     // Until a task is handled it keeps its old entry, so a failed write is
     // still seen as a change by the next event.
     baseline = previous ? new Map(previous) : new Map(tasks.map(t => [t.id, signature(t)]));
-    // With nothing switched on, only changed tasks need a look, except right
-    // after the settings changed: deleting the last rule clears its colors.
+    // After an ordinary task event, only the changed tasks need a look.
     const config = JSON.stringify(cfg);
-    const lookAtAll = cfg.rules.length > 0 || config !== lastConfig;
+    const lookAtAll = recheckAll || config !== lastConfig;
+    recheckAll = false;
+    try {
+      await reconcileTasks(tasks, previous, cfg, lookAtAll);
+    } catch (error) {
+      recheckAll ||= lookAtAll;
+      throw error;
+    }
+    if (alive) lastConfig = config;
+    const ids = new Set(tasks.map(task => task.id));
+    for (const id of baseline.keys()) if (!ids.has(id)) { baseline.delete(id); removed.add(id); }
+  }
+  async function reconcileTasks(tasks, previous, cfg, lookAtAll) {
     for (const task of tasks) {
       if (!alive) break;
       const sig = signature(task);
@@ -83,9 +86,10 @@ export function createAutomation(api, controller) {
       const saved = record(raw);
       // A task that returns (undo, archive, sync) with a color is not a change.
       const changed = saved.sig ? saved.sig !== sig : differs && !unseen;
-      // The date covers tasks added while the plugin was not running. It cannot
-      // be the only test, because the app backdates repeating tasks.
-      const isNew = !raw && !removed.has(task.id) && (unseen || (cfg.since > 0 && task.created >= cfg.since));
+      // Older tasks can appear all at once, from a first sync or a backup, and
+      // are left to the bulk action. The app backdates repeating tasks.
+      const isNew = !raw && !removed.has(task.id) &&
+        ((cfg.since > 0 && task.created >= cfg.since) || (unseen && !!task.repeatCfgId && !task.isDone));
       const target = decide(task, saved, changed, isNew, cfg);
       if (target) {
         const same = readColor(raw) === target.color && saved.auto === target.auto && isRule(saved) === target.auto;
@@ -93,14 +97,11 @@ export function createAutomation(api, controller) {
       } else if (raw && changed) {
         // Nothing applies: keep the color, but remember this state so that
         // saving a new rule later does not recolor the task, and that a color
-        // set by hand no longer outranks due dates.
+        // set by hand no longer outranks date rules.
         await write(task, { color: readColor(raw), auto: saved.auto === true, hand: false }, saved.revision);
       }
       baseline.set(task.id, sig);
     }
-    if (alive) lastConfig = config;
-    const ids = new Set(tasks.map(task => task.id));
-    for (const id of baseline.keys()) if (!ids.has(id)) { baseline.delete(id); removed.add(id); }
   }
   /** Bulk coloring touches matching tasks only; undefined means nothing to do. */
   function bulkTarget(task, raw, cfg) {
@@ -125,12 +126,21 @@ export function createAutomation(api, controller) {
     cancel = false;
     return serial(async () => {
       const report = { applied: 0, skipped: 0, errors: 0, cancelled: false };
-      const journal = { v: 1, entries: [] };
+      const head = { v: 1, id: crypto.randomUUID(), parts: 1, entries: [] };
+      let part = head;
+      // Part 0 also says how many parts there are, so it is saved last.
+      const backUp = async entry => {
+        const added = part.entries.length >= JOURNAL_PART;
+        if (added) part = { v: 1, id: head.id, index: head.parts, entries: [] };
+        part.entries.push(entry);
+        await api.persistDataSynced(JSON.stringify(part), partKey(part.index || 0));
+        if (added) { head.parts++; await api.persistDataSynced(JSON.stringify(head), JOURNAL); }
+      };
       try {
         if (!preview.changes.length) return report;
         // Save each backup before its corresponding write. Never erase an older
         // recovery point until the caller explicitly confirms a new operation.
-        await api.persistDataSynced(JSON.stringify(journal), JOURNAL);
+        await api.persistDataSynced(JSON.stringify(head), JOURNAL);
         for (const item of preview.changes) {
           if (cancel || !alive) { report.cancelled = true; break; }
           try {
@@ -141,8 +151,7 @@ export function createAutomation(api, controller) {
               report.skipped++; continue;
             }
             const revision = crypto.randomUUID();
-            journal.entries.push({ id: item.id, before: item.before, revision });
-            await api.persistDataSynced(JSON.stringify(journal), JOURNAL);
+            await backUp({ id: item.id, before: item.before, revision });
             const latest = (await api.getTasks()).find(t => t.id === item.id);
             if (cancel || !alive) { report.cancelled = true; break; }
             if (!latest || signature(latest) !== item.sig || (!preview.includeDone && latest.isDone) || await api.loadSyncedData(`task/${item.id}`) !== item.before) {
@@ -158,17 +167,14 @@ export function createAutomation(api, controller) {
   }
   return {
     loadRules,
-    refresh: () => serial(reconcile),
+    /** `all` also rechecks tasks that did not change; needed after a sync. */
+    refresh: (all = true) => { recheckAll ||= all; return serial(reconcile); },
     saveRules: (rules, inherit = false) => serial(async () => {
       // Establish the old-task baseline before the new rules apply.
       await reconcile();
       // Existing tasks are colored only by the separate bulk action, so
       // "new" means created after the rules were last saved.
       await api.persistDataSynced(JSON.stringify({ v: 2, since: Date.now(), rules: cleanRules(rules), inherit }), RULES);
-      // The old switch would bring its rules back if an older version saved
-      // rules, and an older version would keep rewriting priority colors.
-      const old = record(await api.loadSyncedData(OLD_PRIORITY));
-      if (old.enabled === true) await api.persistDataSynced(JSON.stringify({ ...old, enabled: false }), OLD_PRIORITY);
       await reconcile();
     }),
     manual: (id, color) => serial(async () => {
@@ -182,9 +188,15 @@ export function createAutomation(api, controller) {
     cancel() { cancel = true; },
     get busy() { return busy; },
     undo: () => serial(async () => {
-      const journal = record(await api.loadSyncedData(JOURNAL));
+      const head = record(await api.loadSyncedData(JOURNAL));
+      const entries = [...(head.entries || [])];
+      for (let i = 1; i < (head.parts || 1); i++) {
+        const part = record(await api.loadSyncedData(partKey(i)));
+        // A part of another run means that sync mixed two devices' runs.
+        if (part.id === head.id) entries.push(...(part.entries || []));
+      }
       const report = { applied: 0, skipped: 0, errors: 0 };
-      for (const item of journal.entries || []) {
+      for (const item of entries) {
         try {
           const raw = await api.loadSyncedData(`task/${item.id}`);
           if (record(raw).revision !== item.revision) { report.skipped++; continue; }

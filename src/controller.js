@@ -1,4 +1,4 @@
-import { readColor, encodeColor, isHandSet, normalizeColor } from './colors.js';
+import { readColor, isHandSet, normalizeColor } from './colors.js';
 
 export function createController(api, render, timers = globalThis) {
   const colors = new Map();
@@ -75,7 +75,7 @@ export function createController(api, render, timers = globalThis) {
     if (!tasks.some((task) => task.id === id)) throw new Error('TASK_NOT_FOUND');
     const previous = colors.get(id);
     const previousHand = hand.has(id);
-    const raw = metadata ? JSON.stringify({ v: 1, color, ...metadata }) : encodeColor(color);
+    const raw = JSON.stringify({ v: 1, color, ...metadata });
     const previousWrite = pending.get(id);
     if (previousWrite) timers.clearTimeout(previousWrite.timer);
     const write = {};

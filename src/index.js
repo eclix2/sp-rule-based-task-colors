@@ -1,4 +1,4 @@
-import { colorCss } from './colors.js';
+import { PALETTE, colorCss } from './colors.js';
 import { createController } from './controller.js';
 import { registerColorMenu } from './menu.js';
 import english from '../i18n/en.json';
@@ -49,9 +49,23 @@ const controller = createController(facade, (colors, hand) => {
   }, 50);
 });
 const automation = createAutomation(facade, controller);
-const view = createView(facade, automation.loadRules, (colors) => {
+// The app cannot remove a sidebar link, so switching it off needs a restart.
+let linked = false;
+const addSidebarLink = () => {
+  if (linked) return;
+  linked = true;
+  api.registerMenuEntry({
+    label: translate('sidebarLink'),
+    icon: 'palette',
+    // The app keeps the first link when it starts the plugin twice, so the link
+    // has to find the instance that is running.
+    onClick: () => globalThis[lifecycleKey]?.openSettings(),
+  });
+};
+const view = createView(facade, automation.loadRules, (colors, look, sidebar) => {
   if (!alive) return;
-  const css = colorCss(colors, CSS.escape);
+  if (sidebar) addSidebarLink();
+  const css = colorCss(colors, CSS.escape, look);
   if (style.textContent !== css) style.textContent = css;
 });
 let viewTimer;
@@ -83,7 +97,16 @@ const scheduleAutomation = (all = false) => {
     });
   }, 80);
 };
-registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
+const openSettings = registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
+// Lets another plugin on this device ask which swatch a task shows: its name in
+// PALETTE, or null for no color or a custom one. Sliders do not change the answer.
+// Documented in the README, so the symbol and the returned names must not change.
+const lookupKey = Symbol.for('rule-based-task-colors.lookup');
+const lookup = (taskId) => {
+  const color = view.get(taskId);
+  return PALETTE.find(([, hex]) => hex === color)?.[0] ?? null;
+};
+globalThis[lookupKey] = lookup;
 const cleanup = () => {
   alive = false;
   controller.stop();
@@ -95,8 +118,10 @@ const cleanup = () => {
   clearTimeout(dataTimer);
   clearTimeout(clock);
   style.remove();
+  if (globalThis[lookupKey] === lookup) delete globalThis[lookupKey];
   if (globalThis[lifecycleKey] === cleanup) delete globalThis[lifecycleKey];
 };
+cleanup.openSettings = openSettings;
 globalThis[lifecycleKey] = cleanup;
 api.onUnload(cleanup);
 const menu = registerColorMenu(

@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.10.1
+
+- The brown swatch is now black. Tasks and rules that already use brown keep it.
+- **Color saturation** starts at 60%. A saved value is kept.
+
+## 0.10.0
+
+- Greyscale logo.
+- The README explains how other plugins can look up a task's color.
+
+## 0.9.9
+
+- Other plugins on the same device can ask for the name of the swatch that a task shows, with `globalThis[Symbol.for('rule-based-task-colors.lookup')](taskId)`. This plugin still sends no data.
+
+## 0.9.8
+
+- New switch **Show in sidebar**: adds a sidebar link that opens the rules. After switching it off, restart the app to remove the link.
+- **Color strength** is now called **Color opacity**. Shorter slider labels.
+- More space above the switches on the settings page.
+
+## 0.9.7
+
+- New **Color saturation** slider in the settings, for all task colors, from grey to the color as chosen.
+- The **Color strength** slider starts at 20% and moves in steps of 1%. A saved value is kept.
+- Removed the note about which buttons save from the settings page.
+
+## 0.9.6
+
+- New **Color strength** slider in the settings, for all task colors. It starts at 40%; earlier versions used a fixed 30%.
+- Darker brown swatch. Tasks and rules that already use the old brown keep it.
+
 ## 0.9.5
 
 - Shorter note about capital letters on the settings page.

@@ -100,7 +100,7 @@ test('due colors wait for the saved colors, follow the clock and synced changes,
     { id: 'later', title: 'x', dueDay: '2026-12-30' },
   ];
   const data = {
-    'rules/settings': JSON.stringify({ v: 2, since: 1, rules: [{ type: 'due', value: 'overdue', color: '#ff0000' }] }),
+    'rules/settings': JSON.stringify({ v: 2, since: 1, saturation: 100, rules: [{ type: 'due', value: 'overdue', color: '#ff0000' }] }),
     'task/hand': JSON.stringify({ v: 1, color: '#00ff00', auto: false, hand: true }),
   };
   const writes = [];
@@ -147,4 +147,80 @@ test('due colors wait for the saved colors, follow the clock and synced changes,
   tasks.pop();
   await wait(700);
   assert.equal(painted.length, count);
+});
+
+test('the sidebar link appears only when switched on, once, and opens the running instance', async (t) => {
+  const code = buildSync({
+    entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))], bundle: true, format: 'iife', write: false,
+  }).outputFiles[0].text;
+  const hooks = {};
+  const links = [];
+  let dialogs = 0;
+  let settings = { v: 2, rules: [] };
+  const context = vm.createContext({
+    PluginAPI: {
+      translate: (key) => key,
+      Hooks: { PERSISTED_DATA_CHANGED: 'data' },
+      onUnload: () => {}, onReady: (fn) => fn(), registerTaskContextMenuEntry: () => {}, registerConfigHandler: () => {},
+      registerMenuEntry: (cfg) => links.push(cfg),
+      registerHook: (name, fn) => { hooks[name] = fn; },
+      getTasks: async () => [], getAllTags: async () => [], getAllProjects: async () => [], getAppState: async () => ({}),
+      loadSyncedData: async (key) => (key === 'rules/settings' ? JSON.stringify(settings) : null),
+      openDialog: async () => { dialogs++; }, showSnack: () => {},
+    },
+    document: { createElement: () => ({ remove() {} }), head: { append() {} }, getElementById: () => null },
+    CSS: { escape: (value) => value }, crypto,
+    setTimeout, clearTimeout,
+  });
+  t.after(() => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lifecycle')]()", context));
+  const wait = () => new Promise((resolve) => setTimeout(resolve, 200));
+  vm.runInContext(code, context);
+  await wait();
+  assert.equal(links.length, 0);
+  settings = { ...settings, sidebar: true };
+  hooks.data();
+  await wait();
+  hooks.data();
+  await wait();
+  assert.equal(links.length, 1);
+  // The app may start the plugin twice and then keeps the first link.
+  vm.runInContext(code, context);
+  links[0].onClick();
+  await wait();
+  assert.equal(dialogs, 1);
+});
+
+test('other plugins can look up the swatch a task shows, until this instance unloads', async () => {
+  const code = buildSync({
+    entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))], bundle: true, format: 'iife', write: false,
+  }).outputFiles[0].text;
+  const data = {
+    'rules/settings': { v: 2, inherit: true, strength: 50, saturation: 10, rules: [{ type: 'due', value: 'overdue', color: '#ff7a00' }] },
+    'task/hand': { v: 1, color: '#000000', hand: true },
+    'task/custom': { v: 1, color: '#123456', hand: true },
+  };
+  const task = (id, more) => ({ id, title: id, tagIds: [], created: 1, ...more });
+  const unload = [];
+  const context = vm.createContext({
+    PluginAPI: {
+      translate: (key) => key, Hooks: {},
+      onUnload: (fn) => unload.push(fn), onReady: (fn) => fn(), registerTaskContextMenuEntry: () => {}, registerConfigHandler: () => {}, registerHook: () => {},
+      getTasks: async () => [task('hand'), task('custom'), task('none'), task('late', { dueDay: '2000-01-01' }), task('child', { parentId: 'late' })],
+      getAppState: async () => ({}), showSnack: () => {}, persistDataSynced: async () => {},
+      loadSyncedData: async (key) => (data[key] ? JSON.stringify(data[key]) : null),
+    },
+    document: { createElement: () => ({ remove() {} }), head: { append() {} } },
+    CSS: { escape: (value) => value }, crypto,
+    setTimeout, clearTimeout,
+  });
+  const lookup = () => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lookup')]", context);
+  vm.runInContext(code, context);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.deepEqual(['hand', 'late', 'child', 'custom', 'none', 'unknown'].map(lookup()), ['black', 'orange', 'orange', null, null, null]);
+  vm.runInContext(code, context);
+  const second = lookup();
+  unload[0]();
+  assert.equal(lookup(), second);
+  unload[1]();
+  assert.equal(lookup(), undefined);
 });

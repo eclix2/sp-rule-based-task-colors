@@ -6,15 +6,15 @@ import { registerSettings } from '../src/settings-dialog.js';
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Mimics the host: it renders late, and closes after any footer button. */
-function fixture({ rules = [], inherit = false, render = true } = {}) {
+function fixture({ rules = [], inherit = false, look = { strength: 20, saturation: 100 }, sidebar = false, render = true } = {}) {
   const doc = new JSDOM('<main></main>').window.document;
   const main = doc.querySelector('main');
   const f = { doc, saved: [], bulk: [], undone: 0, snacks: [], fail: false, dialog: undefined };
   const change = (id, manual) => ({ id, manual });
   const automation = {
     busy: false,
-    loadRules: async () => ({ rules, inherit }),
-    saveRules: async (list, copyParent) => { if (f.fail) throw new Error('disk'); f.saved.push(list); f.inherit = copyParent; },
+    loadRules: async () => ({ rules, inherit, look, sidebar }),
+    saveRules: async (list, options) => { if (f.fail) throw new Error('disk'); f.saved.push(list); Object.assign(f, options); },
     plan: async (done) => ({ includeDone: done, changes: done ? [change('a', false), change('b', true)] : [change('a', false)] }),
     bulk: async (plan) => { f.bulk.push(plan.includeDone); return { applied: 1, skipped: 0, errors: 0 }; },
     undo: async () => { f.undone++; return { applied: 1, skipped: 0, errors: 0 }; },
@@ -165,4 +165,28 @@ test('a new rule starts with a color no other rule uses', async () => {
   f.all('ruleAdd')[0].click();
   await f.press('saveSettings');
   assert.deepEqual(f.saved[0].map((r) => r.color), ['#ff0000', '#fbe600', '#ff7a00', '#00d000']);
+});
+
+test('the sliders and the sidebar switch survive a failed save and are saved', async () => {
+  const f = fixture({ look: { strength: 33, saturation: 100 } });
+  const sliders = () => [...f.doc.querySelectorAll('input[type=range]')];
+  const values = () => sliders().map((slider) => slider.value);
+  await f.open();
+  assert.deepEqual(values(), ['33', '100']);
+  sliders().forEach((slider, i) => {
+    slider.value = ['61', '47'][i];
+    slider.dispatchEvent(new f.doc.defaultView.Event('input'));
+  });
+  assert.match(sliders()[1].closest('label').textContent, /saturation: 47%/);
+  const box = () => f.doc.querySelector('input[id$="-sidebar"]');
+  assert.equal(box().checked, false);
+  box().checked = true;
+  f.fail = true;
+  await f.press('saveSettings');
+  assert.equal(box().checked, true);
+  assert.deepEqual(values(), ['61', '47']);
+  f.fail = false;
+  await f.press('saveSettings');
+  assert.equal(f.sidebar, true);
+  assert.deepEqual(f.look, { strength: 61, saturation: 47 });
 });

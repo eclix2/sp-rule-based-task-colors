@@ -16,7 +16,7 @@
   "purple": "Purple",
   "pink": "Pink",
   "cyan": "Cyan",
-  "brown": "Brown",
+  "black": "Black",
   "white": "White",
   "priority1": "Low priority",
   "priority2": "Medium priority",
@@ -58,7 +58,6 @@
   "rule_priority": "Has priority",
   "ruleChoosePriority": "Choose a priority",
   "bulkUnfinished": "Unfinished tasks to color",
-  "savesFirst": "Every button except Cancel saves your rules.",
   "rule_due": "Due date",
   "rule_deadline": "Deadline",
   "ruleChooseWhen": "Choose when",
@@ -70,5 +69,9 @@
   "when_nextWeek": "Next week",
   "when_thisMonth": "This month",
   "when_next30Days": "Next 30 days",
-  "inheritColor": "Subtasks use their parent's color when no rule matches them"
+  "inheritColor": "Subtasks use their parent's color when no rule matches them",
+  "strength": "Color opacity",
+  "saturation": "Color saturation",
+  "sidebarSwitch": "Show in sidebar (restart to remove)",
+  "sidebarLink": "Task color rules"
 }

@@ -1,6 +1,6 @@
 {
   "name": "sp-rule-based-task-colors",
-  "version": "0.9.5",
+  "version": "0.10.1",
   "license": "MIT",
   "private": true,
   "type": "module",

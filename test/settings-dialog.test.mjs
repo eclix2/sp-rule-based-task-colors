@@ -6,15 +6,15 @@ import { registerSettings } from '../src/settings-dialog.js';
 const tick = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Mimics the host: it renders late, and closes after any footer button. */
-function fixture({ rules = [], inherit = false, strength = 40, render = true } = {}) {
+function fixture({ rules = [], inherit = false, look = { strength: 20, saturation: 100 }, render = true } = {}) {
   const doc = new JSDOM('<main></main>').window.document;
   const main = doc.querySelector('main');
   const f = { doc, saved: [], bulk: [], undone: 0, snacks: [], fail: false, dialog: undefined };
   const change = (id, manual) => ({ id, manual });
   const automation = {
     busy: false,
-    loadRules: async () => ({ rules, inherit, strength }),
-    saveRules: async (list, copyParent, strength) => { if (f.fail) throw new Error('disk'); f.saved.push(list); f.inherit = copyParent; f.strength = strength; },
+    loadRules: async () => ({ rules, inherit, look }),
+    saveRules: async (list, copyParent, look) => { if (f.fail) throw new Error('disk'); f.saved.push(list); f.inherit = copyParent; f.look = look; },
     plan: async (done) => ({ includeDone: done, changes: done ? [change('a', false), change('b', true)] : [change('a', false)] }),
     bulk: async (plan) => { f.bulk.push(plan.includeDone); return { applied: 1, skipped: 0, errors: 0 }; },
     undo: async () => { f.undone++; return { applied: 1, skipped: 0, errors: 0 }; },
@@ -167,18 +167,21 @@ test('a new rule starts with a color no other rule uses', async () => {
   assert.deepEqual(f.saved[0].map((r) => r.color), ['#ff0000', '#fbe600', '#ff7a00', '#00d000']);
 });
 
-test('the strength slider shows its value, survives a failed save and is saved', async () => {
-  const f = fixture({ strength: 30 });
-  const slider = () => f.doc.querySelector('input[type=range]');
+test('the sliders show their values, survive a failed save and are saved', async () => {
+  const f = fixture({ look: { strength: 33, saturation: 100 } });
+  const sliders = () => [...f.doc.querySelectorAll('input[type=range]')];
+  const values = () => sliders().map((slider) => slider.value);
   await f.open();
-  assert.equal(slider().value, '30');
-  slider().value = '65';
-  slider().dispatchEvent(new f.doc.defaultView.Event('input'));
-  assert.match(slider().closest('label').textContent, /65%/);
+  assert.deepEqual(values(), ['33', '100']);
+  sliders().forEach((slider, i) => {
+    slider.value = ['61', '47'][i];
+    slider.dispatchEvent(new f.doc.defaultView.Event('input'));
+  });
+  assert.match(sliders()[1].closest('label').textContent, /saturation: 47%/);
   f.fail = true;
   await f.press('saveSettings');
-  assert.equal(slider().value, '65');
+  assert.deepEqual(values(), ['61', '47']);
   f.fail = false;
   await f.press('saveSettings');
-  assert.equal(f.strength, 65);
+  assert.deepEqual(f.look, { strength: 61, saturation: 47 });
 });

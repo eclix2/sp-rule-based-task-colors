@@ -64,7 +64,11 @@ test('dialog strings are escaped before entering host HTML', () => {
   );
 });
 
-test('the chosen strength sets the tint; anything unreadable gives the default', () => {
-  const tint = (strength) => colorCss(new Map([['a', '#ff0000']]), (s) => s, strength).match(/#ff0000 (\d+)%/)[1];
-  assert.deepEqual([70, undefined, NaN, '55', -5, 900].map(tint), ['70', '40', '40', '40', '10', '100']);
+test('strength and saturation change the shown color; anything unreadable gives the default', () => {
+  const tint = (look, color = '#ff0000') => colorCss(new Map([['a', color]]), (s) => s, look).match(/#\w{6} \d+%/)[0];
+  assert.deepEqual([70, undefined, NaN, '55', -5, 900].map((strength) => tint({ strength })), ['70', '20', '20', '20', '10', '100'].map((n) => `#ff0000 ${n}%`));
+  assert.equal(tint(undefined), '#ff0000 20%');
+  assert.equal(tint({ saturation: 0 }), '#363636 20%');
+  assert.equal(tint({ saturation: 50 }), '#9b1b1b 20%');
+  assert.equal(tint({ saturation: 0 }, '#ffffff'), '#ffffff 20%');
 });

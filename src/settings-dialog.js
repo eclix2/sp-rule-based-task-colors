@@ -1,4 +1,4 @@
-import { STRENGTH, escapeHtml } from './colors.js';
+import { SLIDERS, escapeHtml } from './colors.js';
 import { cleanRules } from './rules.js';
 import { mountRules } from './rules-dialog.js';
 
@@ -25,28 +25,32 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
     api.showSnack({ msg: api.translate('bulkWorking'), type: 'INFO', action: { label: api.translate('cancel'), onClick: () => automation.cancel() } });
     report(await automation.bulk(plan));
   }
-  function mountStrength(container, strength) {
-    const slider = Object.assign(doc.createElement('input'), { type: 'range', min: STRENGTH.min, max: STRENGTH.max, step: STRENGTH.step });
-    slider.value = strength;
-    // The app styles every input as a text field.
-    slider.style.cssText = 'display:block;box-sizing:border-box;width:100%;max-width:320px;margin:8px 0;padding:0;border:none';
-    const text = doc.createElement('span');
-    const show = () => { text.textContent = `${api.translate('strength')}: ${slider.value}%`; };
-    slider.addEventListener('input', show);
-    show();
-    const label = doc.createElement('label');
-    label.append(text, slider);
-    container.replaceChildren(label);
-    return slider;
+  /** Builds the sliders. Returns a function that reads their values. */
+  function mountSliders(container, look) {
+    const sliders = Object.entries(SLIDERS).map(([name, { min, max }]) => {
+      const slider = Object.assign(doc.createElement('input'), { type: 'range', min, max, step: 1 });
+      slider.value = look[name];
+      // The app styles every input as a text field.
+      slider.style.cssText = 'display:block;box-sizing:border-box;width:100%;max-width:320px;margin:8px 0 16px;padding:0;border:none';
+      const text = doc.createElement('span');
+      const show = () => { text.textContent = `${api.translate(name)}: ${slider.value}%`; };
+      slider.addEventListener('input', show);
+      show();
+      const label = doc.createElement('label');
+      label.append(text, slider);
+      container.append(label);
+      return [name, slider];
+    });
+    return () => Object.fromEntries(sliders.map(([name, slider]) => [name, Number(slider.value)]));
   }
   /** Shows the settings once. Returns the chosen next step, or unsaved rules after a failed save. */
-  async function showSettings({ rules, inherit, strength }) {
+  async function showSettings({ rules, inherit, look }) {
     const [tags, projects] = await Promise.all([api.getAllTags(), api.getAllProjects()]);
     if (!isAlive()) return {};
     const uid = `task-colors-${crypto.randomUUID()}`;
     const outcome = {};
     let readRules;
-    let slider;
+    let readLook;
     let closed = false;
     // The host renders the dialog after openDialog is called, so wait for it.
     const mount = (attempt = 0) => {
@@ -59,7 +63,7 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
           projects: projects.filter(project => !project.isArchived),
           t: api.translate,
         });
-        slider = mountStrength(doc.getElementById(`${uid}-strength`), strength);
+        readLook = mountSliders(doc.getElementById(`${uid}-look`), look);
       } else if (attempt < 100) setTimeout(() => mount(attempt + 1), 20);
     };
     // The host closes the dialog after any footer button, so every button except
@@ -70,18 +74,18 @@ export function registerSettings(api, automation, doc, isAlive, onSaved = () => 
       const copyParent = doc.getElementById(`${uid}-inherit`)?.checked === true;
       try {
         if (!edited) throw new Error('NOT_READY');
-        await automation.saveRules(edited, copyParent, Number(slider.value));
+        await automation.saveRules(edited, copyParent, readLook());
         onSaved();
         outcome.next = next;
         if (cleanRules(edited).length < edited.length) api.showSnack({ msg: api.translate('rulesIncomplete'), type: 'WARNING' });
       } catch {
-        if (edited) outcome.unsaved = { rules: edited, inherit: copyParent, strength: Number(slider.value) };
+        if (edited) outcome.unsaved = { rules: edited, inherit: copyParent, look: readLook() };
         if (isAlive()) api.showSnack({ msg: api.translate('error'), type: 'ERROR' });
       }
     };
     const dialog = api.openDialog({
       title: api.translate('settingsTitle'),
-      htmlContent: `<p>${t('rulesExplanation')}</p><p><strong>${t('rulesOrderTitle')}</strong> ${t('rulesOrder')}</p><p><strong>${t('rulesCase')}</strong></p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><div id="${uid}-strength"></div><p>${t('savesFirst')}</p>`,
+      htmlContent: `<p>${t('rulesExplanation')}</p><p><strong>${t('rulesOrderTitle')}</strong> ${t('rulesOrder')}</p><p><strong>${t('rulesCase')}</strong></p><div id="${uid}"></div><p><label><input id="${uid}-inherit" type="checkbox" ${inherit ? 'checked' : ''}> ${t('inheritColor')}</label></p><div id="${uid}-look"></div>`,
       buttons: [
         { label: api.translate('cancel') },
         { label: api.translate('bulkUndo'), onClick: save('undo') },

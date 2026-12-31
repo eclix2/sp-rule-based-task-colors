@@ -11,7 +11,7 @@ Color-code tasks and subtasks in [Super Productivity](https://super-productivity
 - Ten color swatches for tasks and rules, plus a custom color or no color for single tasks.
 - Independent colors for tasks and subtasks, visible while hovering and selecting.
 - Color rules for task titles, tags, projects, priorities, due dates and deadlines.
-- A slider for the strength (transparency) of all task colors.
+- Sliders for the strength (transparency) and saturation of all task colors.
 - Optional: subtasks copy their parent's color.
 - A separate bulk action for existing tasks, with preview, cancellation and recovery.
 - Assignments, rules and the latest bulk recovery journal use the app's plugin sync storage.
@@ -106,7 +106,7 @@ Colors are stored per task in synced plugin data. Set up sync in Super Productiv
 
 Finish sync before a bulk action and avoid changing the same tasks simultaneously on another device. Revision checks protect against already observed later edits; the app resolves concurrent cross-device writes. Cancellation does not roll back completed writes.
 
-The **Color strength** slider in the settings sets how strong all task colors are, from 10% to 100%. It starts at 40%. A lower value is more transparent and keeps the text easier to read. Forced-colors mode retains system colors. Disabling the plugin removes its styling and keeps assignments. Before uninstalling or clearing app data, use the app's backup feature. **Uninstalling deletes all rules and colors, on every synced device.** To keep them, turn the plugin off instead.
+The **Color strength** slider in the settings sets how strong all task colors are, from 10% to 100%. It starts at 20%. A lower value is more transparent and keeps the text easier to read. **Color saturation** goes from 0% (grey) to 100% (the color as chosen, the default). Forced-colors mode retains system colors. Disabling the plugin removes its styling and keeps assignments. Before uninstalling or clearing app data, use the app's backup feature. **Uninstalling deletes all rules and colors, on every synced device.** To keep them, turn the plugin off instead.
 
 ## Build from source
 

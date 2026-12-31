@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.7
+
+- New **Color saturation** slider in the settings, for all task colors, from grey to the color as chosen.
+- The **Color strength** slider starts at 20% and moves in steps of 1%. A saved value is kept.
+- Removed the note about which buttons save from the settings page.
+
 ## 0.9.6
 
 - New **Color strength** slider in the settings, for all task colors. It starts at 40%; earlier versions used a fixed 30%.

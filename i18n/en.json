@@ -58,7 +58,6 @@
   "rule_priority": "Has priority",
   "ruleChoosePriority": "Choose a priority",
   "bulkUnfinished": "Unfinished tasks to color",
-  "savesFirst": "Every button except Cancel saves your rules.",
   "rule_due": "Due date",
   "rule_deadline": "Deadline",
   "ruleChooseWhen": "Choose when",
@@ -71,5 +70,6 @@
   "when_thisMonth": "This month",
   "when_next30Days": "Next 30 days",
   "inheritColor": "Subtasks use their parent's color when no rule matches them",
-  "strength": "Color strength (lower is more transparent)"
+  "strength": "Color strength (lower is more transparent)",
+  "saturation": "Color saturation (lower is greyer)"
 }

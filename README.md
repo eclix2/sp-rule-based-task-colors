@@ -39,13 +39,14 @@ Super Productivity 19.3.1 with the original Task Colors 0.3.0. All tasks shown a
 
 ## Install or update
 
-**Back up Super Productivity first**, with the export in its settings.
+**Requires Super Productivity 19.3.1 or later.**
 
-1. Open the [Release page](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest) and download `sp-rule-based-task-colors-0.9.5.zip`. Its SHA-256 is in the matching `.sha256` file.
-2. In Super Productivity open **Settings → Plugins**, choose the ZIP (in newer versions under **Community → Install from file**) and confirm installation. Enable **Rule-Based Task Colors**.
-3. Right-click a task or subtask, open **Plugin actions** and click **Task color…**. Then click a swatch, **✕** for no color, or **Custom color**.
+1. **Back up Super Productivity first**, using the export in its settings.
+2. Download the `sp-rule-based-task-colors` ZIP file from **Assets** on the [latest release](https://github.com/eclix2/sp-rule-based-task-colors/releases/latest). The `.sha256` file next to it is an optional checksum.
+3. In Super Productivity, open **Settings > Plugins** and choose the ZIP file. In newer versions, the button is under **Community > Install from file**. Turn on **Rule-Based Task Colors** if it is off.
+4. Click the plugin's gear icon, add your rules and click **Save settings**. See [Color rules](#color-rules).
 
-GitHub's automatic **Source code** downloads contain the project sources and are not installable plugins.
+To set a color by hand, right-click a task or subtask and choose **More > Task color…** (or **Plugin actions > Task color…**). Then click a swatch, **✕** for no color, or **Custom color**.
 
 To update from 0.9.3 or later, install the new ZIP over it. Your rules and colors are kept. No task titles, notes, tags or priorities are changed.
 
@@ -63,7 +64,7 @@ This plugin has its own plugin ID, so the app treats it as a separate plugin and
 
 ## Color rules
 
-1. In **Settings → Plugins**, click the Rule-Based Task Colors gear icon.
+1. In **Settings > Plugins**, click the Rule-Based Task Colors gear icon.
 2. Click **Add rule**. Choose **Title contains**, **Title starts with**, **Has tag**, **In project**, **Has priority**, **Due date** or **Deadline**, then the text, tag, project, priority or period. Click the colored square to choose a swatch.
 3. Use the arrows to change the order. If several rules match, the highest one wins, so put **Today** above **This week** and **This week** above **This month**.
 4. Click **Save settings**.
@@ -115,7 +116,7 @@ npm ci
 npm run check
 ```
 
-This runs the unit tests and builds `artifacts/sp-rule-based-task-colors-0.9.5.zip` and its checksum. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
+This runs the unit tests and builds the plugin ZIP and its checksum in `artifacts/`. Install that ZIP, not the repository source archive. The installed plugin has no runtime dependencies.
 
 ## Support and license
 

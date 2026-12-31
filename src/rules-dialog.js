@@ -5,13 +5,13 @@ import { paintSwatch, swatchRow } from './swatches.js';
 const BUTTON_STYLE = 'min-width:2.25rem;height:2.25rem;margin:2px;border:1px solid currentColor;border-radius:4px;background:transparent;color:inherit;cursor:pointer';
 
 // The value takes all the space that is left, whether it is a text field or a
-// menu. In a list narrower than 480px, NARROW is huge, so each field gets a line
+// menu. In a list narrower than 600px, NARROW is huge, so each field gets a line
 // of its own; otherwise it is negative and counts as 0. Inline styles cannot
 // hold a media query.
-const NARROW = 'calc((480px - 100%) * 999)';
+const NARROW = 'calc((600px - 100%) * 999)';
 // The app pads fields by 8px, which cuts off the text at this fixed height.
 const FIELD_STYLE = `box-sizing:border-box;height:2.25rem;margin:0;padding-top:0;padding-bottom:0;max-width:100%;flex-basis:${NARROW};flex-shrink:0;`;
-const TYPE_STYLE = `${FIELD_STYLE}min-width:152px;flex-grow:0`;
+const TYPE_STYLE = `${FIELD_STYLE}min-width:220px;flex-grow:0`;
 const VALUE_STYLE = `${FIELD_STYLE}min-width:8rem;flex-grow:1`;
 
 /**

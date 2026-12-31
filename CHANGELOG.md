@@ -3,6 +3,7 @@
 ## 0.9.2
 
 - The text in the menus of the rules list is no longer cut off.
+- The rule type menu is wider.
 
 ## 0.9.1
 

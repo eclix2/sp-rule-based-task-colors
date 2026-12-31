@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.9
+
+- Other plugins on the same device can ask for the name of the swatch that a task shows, with `globalThis[Symbol.for('rule-based-task-colors.lookup')](taskId)`. This plugin still sends no data.
+
 ## 0.9.8
 
 - New switch **Show in sidebar**: adds a sidebar link that opens the rules. After switching it off, restart the app to remove the link.

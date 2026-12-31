@@ -1,4 +1,4 @@
-import { colorCss } from './colors.js';
+import { PALETTE, colorCss } from './colors.js';
 import { createController } from './controller.js';
 import { registerColorMenu } from './menu.js';
 import english from '../i18n/en.json';
@@ -98,6 +98,14 @@ const scheduleAutomation = (all = false) => {
   }, 80);
 };
 const openSettings = registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
+// Lets another plugin on this device ask which swatch a task shows: its name in
+// PALETTE, or null for no color or a custom one. Sliders do not change the answer.
+const lookupKey = Symbol.for('rule-based-task-colors.lookup');
+const lookup = (taskId) => {
+  const color = view.get(taskId);
+  return PALETTE.find(([, hex]) => hex === color)?.[0] ?? null;
+};
+globalThis[lookupKey] = lookup;
 const cleanup = () => {
   alive = false;
   controller.stop();
@@ -109,6 +117,7 @@ const cleanup = () => {
   clearTimeout(dataTimer);
   clearTimeout(clock);
   style.remove();
+  if (globalThis[lookupKey] === lookup) delete globalThis[lookupKey];
   if (globalThis[lifecycleKey] === cleanup) delete globalThis[lifecycleKey];
 };
 cleanup.openSettings = openSettings;

@@ -189,3 +189,38 @@ test('the sidebar link appears only when switched on, once, and opens the runnin
   await wait();
   assert.equal(dialogs, 1);
 });
+
+test('other plugins can look up the swatch a task shows, until this instance unloads', async () => {
+  const code = buildSync({
+    entryPoints: [fileURLToPath(new URL('../src/index.js', import.meta.url))], bundle: true, format: 'iife', write: false,
+  }).outputFiles[0].text;
+  const data = {
+    'rules/settings': { v: 2, inherit: true, strength: 50, saturation: 10, rules: [{ type: 'due', value: 'overdue', color: '#ff7a00' }] },
+    'task/hand': { v: 1, color: '#502a0c', hand: true },
+    'task/custom': { v: 1, color: '#123456', hand: true },
+  };
+  const task = (id, more) => ({ id, title: id, tagIds: [], created: 1, ...more });
+  const unload = [];
+  const context = vm.createContext({
+    PluginAPI: {
+      translate: (key) => key, Hooks: {},
+      onUnload: (fn) => unload.push(fn), onReady: (fn) => fn(), registerTaskContextMenuEntry: () => {}, registerConfigHandler: () => {}, registerHook: () => {},
+      getTasks: async () => [task('hand'), task('custom'), task('none'), task('late', { dueDay: '2000-01-01' }), task('child', { parentId: 'late' })],
+      getAppState: async () => ({}), showSnack: () => {}, persistDataSynced: async () => {},
+      loadSyncedData: async (key) => (data[key] ? JSON.stringify(data[key]) : null),
+    },
+    document: { createElement: () => ({ remove() {} }), head: { append() {} } },
+    CSS: { escape: (value) => value }, crypto,
+    setTimeout, clearTimeout,
+  });
+  const lookup = () => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lookup')]", context);
+  vm.runInContext(code, context);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  assert.deepEqual(['hand', 'late', 'child', 'custom', 'none', 'unknown'].map(lookup()), ['brown', 'orange', 'orange', null, null, null]);
+  vm.runInContext(code, context);
+  const second = lookup();
+  unload[0]();
+  assert.equal(lookup(), second);
+  unload[1]();
+  assert.equal(lookup(), undefined);
+});

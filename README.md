@@ -110,6 +110,22 @@ Finish sync before a bulk action and avoid changing the same tasks simultaneousl
 
 The **Color opacity** slider in the settings sets how opaque all task colors are, from 10% to 100%. It starts at 20%. A lower value is more transparent and keeps the text easier to read. **Color saturation** goes from 0% (grey) to 100% (the color as chosen, the default). Forced-colors mode retains system colors. Disabling the plugin removes its styling and keeps assignments. Before uninstalling or clearing app data, use the app's backup feature. **Uninstalling deletes all rules and colors, on every synced device.** To keep them, turn the plugin off instead.
 
+## For plugin developers
+
+Another plugin on the same device can ask which color a task shows. This needs version 0.10.0 or later of this plugin.
+
+```js
+const getColor = globalThis[Symbol.for('rule-based-task-colors.lookup')];
+const color = getColor?.(taskId); // 'red', 'blue', … or null
+```
+
+- The names are `red`, `orange`, `yellow`, `green`, `cyan`, `blue`, `purple`, `pink`, `brown` and `white`.
+- All shown colors count: set by hand, by a rule, or copied from a parent. The opacity and saturation sliders do not change the answer.
+- `null` means no color, or a custom color. It is also returned for a moment after the app starts, and just after a task is created or changed.
+- `color` is `undefined` if this plugin is not installed or is turned off.
+- Look the function up each time. Do not store it, because the app can restart the plugin.
+- It works from a plugin's `plugin.js`, not from inside an iframe.
+
 ## Build from source
 
 Requires Node.js 22+ and npm:

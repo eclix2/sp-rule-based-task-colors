@@ -100,6 +100,7 @@ const scheduleAutomation = (all = false) => {
 const openSettings = registerSettings({ ...facade, registerConfigHandler: fn => api.registerConfigHandler(fn) }, automation, document, () => alive, scheduleView);
 // Lets another plugin on this device ask which swatch a task shows: its name in
 // PALETTE, or null for no color or a custom one. Sliders do not change the answer.
+// Documented in the README, so the symbol and the returned names must not change.
 const lookupKey = Symbol.for('rule-based-task-colors.lookup');
 const lookup = (taskId) => {
   const color = view.get(taskId);

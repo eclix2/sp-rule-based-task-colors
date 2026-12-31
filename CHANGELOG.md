@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0
+
+- Greyscale logo.
+- The README explains how other plugins can look up a task's color.
+
 ## 0.9.9
 
 - Other plugins on the same device can ask for the name of the swatch that a task shows, with `globalThis[Symbol.for('rule-based-task-colors.lookup')](taskId)`. This plugin still sends no data.

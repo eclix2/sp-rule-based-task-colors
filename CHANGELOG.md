@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.3
+
+- The plugin has its own plugin ID, `rule-based-task-colors`, so an update of the original Task Colors can no longer replace it. The app treats it as a new plugin: rules and colors from earlier versions are not carried over. See "Install or update" in the README.
+- The plugin declares that it sends no data.
+
 ## 0.9.2
 
 - The text in the menus of the rules list is no longer cut off.

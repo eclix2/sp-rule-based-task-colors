@@ -17,7 +17,7 @@ const OTHER_TASK_ACTIONS = new Set([
 ]);
 // The packaged Windows host can initialize an installed plugin twice. Release
 // any prior instance's resources before taking ownership of this namespace.
-const lifecycleKey = Symbol.for('sp-task-color-plugin.lifecycle');
+const lifecycleKey = Symbol.for('rule-based-task-colors.lifecycle');
 globalThis[lifecycleKey]?.();
 let alive = true;
 const translate = (key) => {
@@ -37,7 +37,7 @@ const facade = {
   translate,
 };
 const style = document.createElement('style');
-style.id = 'sp-task-color-plugin-styles';
+style.id = 'rule-based-task-colors-styles';
 document.head.append(style);
 const controller = createController(facade, (colors, hand) => view.setColors(colors, hand));
 const automation = createAutomation(facade, controller);

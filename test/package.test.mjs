@@ -6,7 +6,9 @@ import pkg from '../package.json' with { type: 'json' };
 import english from '../i18n/en.json' with { type: 'json' };
 
 test('release identity, translations and original icon are complete and isolated', () => {
-  assert.equal(manifest.id, 'sp-task-color-plugin');
+  assert.equal(manifest.id, 'rule-based-task-colors');
+  // The app shows this as "sends no data".
+  assert.deepEqual(manifest.dataSharing, []);
   assert.equal(manifest.name, 'Rule-Based Task Colors');
   assert.equal(manifest.version, pkg.version);
   assert.equal(pkg.license, 'MIT');

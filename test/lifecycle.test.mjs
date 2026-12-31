@@ -64,7 +64,7 @@ test('the app events that can change a match trigger a rule check, and others do
     setTimeout, clearTimeout,
   });
   vm.runInContext(code, context);
-  t.after(() => vm.runInContext("globalThis[Symbol.for('sp-task-color-plugin.lifecycle')]()", context));
+  t.after(() => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lifecycle')]()", context));
   const count = async (fire) => {
     checks = 0;
     fire();
@@ -121,7 +121,7 @@ test('due colors wait for the saved colors, follow the clock and synced changes,
     setTimeout: (fn, ms) => setTimeout(fn, ms / 100), clearTimeout,
   });
   vm.runInContext(code, context);
-  const unload = () => vm.runInContext("globalThis[Symbol.for('sp-task-color-plugin.lifecycle')]?.()", context);
+  const unload = () => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lifecycle')]?.()", context);
   t.after(unload);
   const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const shows = (id, color) => (painted.at(-1) || '').split('\n').some((line) => line.includes(`"${id}"`) && line.includes(color));

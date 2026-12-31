@@ -100,7 +100,7 @@ test('due colors wait for the saved colors, follow the clock and synced changes,
     { id: 'later', title: 'x', dueDay: '2026-12-30' },
   ];
   const data = {
-    'rules/settings': JSON.stringify({ v: 2, since: 1, rules: [{ type: 'due', value: 'overdue', color: '#ff0000' }] }),
+    'rules/settings': JSON.stringify({ v: 2, since: 1, saturation: 100, rules: [{ type: 'due', value: 'overdue', color: '#ff0000' }] }),
     'task/hand': JSON.stringify({ v: 1, color: '#00ff00', auto: false, hand: true }),
   };
   const writes = [];
@@ -196,7 +196,7 @@ test('other plugins can look up the swatch a task shows, until this instance unl
   }).outputFiles[0].text;
   const data = {
     'rules/settings': { v: 2, inherit: true, strength: 50, saturation: 10, rules: [{ type: 'due', value: 'overdue', color: '#ff7a00' }] },
-    'task/hand': { v: 1, color: '#502a0c', hand: true },
+    'task/hand': { v: 1, color: '#000000', hand: true },
     'task/custom': { v: 1, color: '#123456', hand: true },
   };
   const task = (id, more) => ({ id, title: id, tagIds: [], created: 1, ...more });
@@ -216,7 +216,7 @@ test('other plugins can look up the swatch a task shows, until this instance unl
   const lookup = () => vm.runInContext("globalThis[Symbol.for('rule-based-task-colors.lookup')]", context);
   vm.runInContext(code, context);
   await new Promise((resolve) => setTimeout(resolve, 200));
-  assert.deepEqual(['hand', 'late', 'child', 'custom', 'none', 'unknown'].map(lookup()), ['brown', 'orange', 'orange', null, null, null]);
+  assert.deepEqual(['hand', 'late', 'child', 'custom', 'none', 'unknown'].map(lookup()), ['black', 'orange', 'orange', null, null, null]);
   vm.runInContext(code, context);
   const second = lookup();
   unload[0]();

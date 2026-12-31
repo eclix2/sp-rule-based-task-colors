@@ -8,7 +8,7 @@ export const PALETTE = [
   ['blue', '#0020ff'],
   ['purple', '#9b00e6'],
   ['pink', '#ff00c7'],
-  ['brown', '#502a0c'],
+  ['black', '#000000'],
   ['white', '#ffffff'],
 ];
 
@@ -17,7 +17,7 @@ export const SLIDERS = {
   // How much of the color goes into the task's background.
   strength: { min: 10, max: 100, initial: 20 },
   // 0 is grey, 100 is the color as chosen.
-  saturation: { min: 0, max: 100, initial: 100 },
+  saturation: { min: 0, max: 100, initial: 60 },
 };
 
 /** Reads the slider values from saved data; anything unreadable gives the default. */

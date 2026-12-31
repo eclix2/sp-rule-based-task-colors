@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1
+
+- The brown swatch is now black. Tasks and rules that already use brown keep it.
+- **Color saturation** starts at 60%. A saved value is kept.
+
 ## 0.10.0
 
 - Greyscale logo.

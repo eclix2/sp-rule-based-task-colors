@@ -21,6 +21,7 @@
 
 - Click the plugin's gear icon and add your rules.
 - New tasks are colored automatically. For tasks you already have, click **Apply color rules to existing tasks**.
+- Turn on **Show colors in the task menu** to pick a color with one click in the right-click menu.
 - Turn on **Show in sidebar** to open your rules from the sidebar.
 
 ## Install instructions
